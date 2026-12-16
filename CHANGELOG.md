@@ -1,5 +1,13 @@
 # Warbler releases
 
+## 0.8.0
+
+Grab a minute and read the questions right where the transcript was. Press Escape to return to your place. If the conversation has moved on, Back to live shows how many lines you missed.
+
+Keep reading while an assistant works. Choose View reply when you’re ready. Earlier questions stay with the clip, and pinned questions appear when the call ends.
+
+Warbler remembers the expanded window size for each display. Find connections in Settings under Assistants.
+
 ## 0.7.0
 
 Try a minute of made-up conversation from setup. Tap the bird, pick a question and tick it off. No microphone, meeting file or assistant required. The shortcut stays available after the introduction shrinks.
