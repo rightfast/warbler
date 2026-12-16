@@ -16,6 +16,100 @@ const { reviewBuffer } = require("./recheck.cjs");
 const { listener } = require("./listener.cjs");
 const { askThread, executable, listThreads } = require("./t3.cjs");
 const t3 = executable();
+const plan = require("./plan.cjs");
+const agents = require("./connections.cjs");
+const scribe = require("./scribe.cjs");
+let vault,
+  catalog = [],
+  connecting = false;
+function capabilities() {
+  send({
+    openAI: !!(vault.get("openai") || process.env.OPENAI_API_KEY),
+    connections: {
+      persistent: vault.persistent,
+      keys: agents.keys.filter((name) => !!vault.get(name)),
+      agents: agents.names.filter((name) => agents.binaryFor(name)),
+      plan: !!vault.get("plan"),
+      catalog,
+      connecting,
+      mac: process.platform === "darwin",
+    },
+  });
+}
+async function configure(msg) {
+  if (
+    (session && msg.action !== "refreshPlan") ||
+    starting ||
+    connecting ||
+    pendingThread
+  )
+    return;
+  connecting = true;
+  capabilities();
+  try {
+    if (msg.action === "key") {
+      if (
+        !agents.keys.includes(msg.name) ||
+        typeof msg.value !== "string" ||
+        msg.value.length > 1024 ||
+        /[^!-~]/.test(msg.value)
+      )
+        throw Error();
+      vault.set(msg.name, msg.value || null);
+      send({ notice: msg.value ? "Key saved." : "Key removed." });
+    } else if (msg.action === "disconnect") {
+      catalog = [];
+      await plan.disconnect(vault);
+      send({ notice: "Disconnected." });
+    } else {
+      if (msg.action === "connect")
+        await plan.connect(vault, (url) => shell.openExternal(url));
+      if (vault.get("plan")) {
+        catalog = await plan.models(vault);
+        send({
+          notice: catalog.length
+            ? "ChatGPT connected."
+            : "No eligible models found.",
+        });
+      }
+    }
+  } catch {
+    send({
+      notice:
+        msg.action === "key"
+          ? "Couldn’t save the key."
+          : msg.action === "disconnect"
+            ? "Local access cleared. Check connected apps in ChatGPT."
+            : "Check your ChatGPT plan and try connecting again.",
+    });
+  } finally {
+    connecting = false;
+    capabilities();
+  }
+}
+async function restoreProject() {
+  const saved = vault.get("thread");
+  if (!saved || !t3 || projectFolder) return;
+  try {
+    const list = await listThreads(t3, saved.folder);
+    if (projectFolder) return;
+    projectFolder = saved.folder;
+    destinations = list;
+    const matched = list.find(
+      (t) =>
+        t.id === saved.id &&
+        t.mode === saved.mode &&
+        t.title === saved.title &&
+        t.model === saved.model,
+    );
+    send({
+      threads: list,
+      project: path.basename(projectFolder),
+      selected: matched?.id,
+    });
+  } catch {}
+}
+
 let pendingThread, projectFolder;
 let destinations = [];
 const records = require("./records.cjs").archive(app.getPath("userData"));
@@ -120,8 +214,8 @@ function flush(s, who, pcm, ageBytes = pcm.length) {
   s.queued++;
   s.jobs = s.jobs
     .then(async () => {
-      if (s !== session) return;
-      const text = await s.listener.read(pcm);
+      if (s !== session || s.transcriptionFailed) return;
+      const text = await s.listener.read(pcm, who);
       if (text && session === s) {
         const id = String(++s.sequence);
         s.review?.remember(id, pcm, captured);
@@ -129,8 +223,13 @@ function flush(s, who, pcm, ageBytes = pcm.length) {
       }
     })
     .catch(() => {
+      s.transcriptionFailed = true;
       if (session === s)
-        stop("Local transcription failed. Check Whisper and the model.");
+        stop(
+          s.remote
+            ? "Cloud transcription stopped. Check your connection and key."
+            : "Local transcription failed. Check Whisper and the model.",
+        );
     })
     .finally(() => s.queued--);
 }
@@ -202,15 +301,29 @@ function start(cloud) {
     "/usr/local/bin/whisper-cli",
     "/usr/bin/whisper-cli",
   ].find((p) => fs.existsSync(p));
+  const remote = prefs.speech;
+  if (
+    remote &&
+    (!scribe.providers.includes(remote) ||
+      !vault.get(remote) ||
+      prefs.audioConsent !== true)
+  ) {
+    starting = false;
+    send({
+      error: "Choose a connected transcription service and confirm consent.",
+      stopMic: true,
+    });
+    return;
+  }
   const precise = prefs.precise === true;
-  const check = !precise && prefs.recheck === true;
+  const check = !remote && !precise && prefs.recheck === true;
   const small = resource("ggml-small.en-q5_1.bin");
   const live = precise ? small : resource("ggml-base.en-q5_1.bin");
   if (!cli || !fs.existsSync(live) || (check && !fs.existsSync(small))) {
     send({ error: "Install whisper-cpp and the English model first." });
     return;
   }
-  if (cloud && !process.env.OPENAI_API_KEY) {
+  if (cloud && !vault.get("openai") && !process.env.OPENAI_API_KEY) {
     send({
       error: "Set OPENAI_API_KEY when starting Warbler or uncheck research.",
     });
@@ -233,14 +346,19 @@ function start(cloud) {
   starting = false;
   destination = new Date().toISOString().replaceAll(":", "-") + ".md";
   const s = (session = {
-    listener: listener(
-      resource("warbler-listener"),
-      cli,
-      live,
-      () =>
-        send({ notice: "Using the slower local recognizer for this call." }),
-      false,
-    ),
+    remote,
+    listener: remote
+      ? scribe.speech(remote, vault.get(remote))
+      : listener(
+          resource("warbler-listener"),
+          cli,
+          live,
+          () =>
+            send({
+              notice: "Using the slower local recognizer for this call.",
+            }),
+          false,
+        ),
     sequence: 0,
     review: check
       ? reviewBuffer(() =>
@@ -272,7 +390,7 @@ function start(cloud) {
           "--device=" + device,
         ]);
   send({ started: true });
-  publish(cloud ? "research" : "local");
+  publish(cloud || remote ? "research" : "local");
   if (plugin || prefs.shortcuts === false) return;
   for (const key of ["1", "2", "5", "S"]) {
     const combo = "Control+Alt+" + key;
@@ -302,12 +420,110 @@ ipcMain.on("command", async (e, msg) => {
   )
     return;
   switch (msg.action) {
+    case "connect":
+    case "refreshPlan":
+    case "disconnect":
+    case "key":
+      await configure(msg);
+      break;
+    case "forgetThread":
+      try {
+        vault.set("thread", null);
+        projectFolder = undefined;
+        destinations = [];
+        send({ threads: [], project: "" });
+      } catch {
+        send({ notice: "Could not forget this project." });
+      }
+      break;
+    case "handoff": {
+      try {
+        if (
+          typeof msg.text !== "string" ||
+          msg.text.length > 30000 ||
+          !msg.text.trim()
+        )
+          throw Error();
+        if (
+          !["draft", "chatApp", "chatWeb", "claudeWeb", "claudeApp"].includes(
+            msg.target,
+          )
+        )
+          throw Error();
+        if (msg.target === "draft")
+          await shell.openExternal(agents.draft(msg.text));
+        else {
+          require("electron").clipboard.writeText(msg.text);
+          if (msg.target === "chatApp" && mac) {
+            await require("node:util").promisify(execFile)("/usr/bin/open", [
+              "-b",
+              "com.openai.chat",
+            ]);
+          } else if (msg.target === "claudeApp")
+            await shell.openExternal("claude://claude.ai/new");
+          else if (msg.target === "chatWeb" || msg.target === "claudeWeb")
+            await shell.openExternal(
+              msg.target === "chatWeb"
+                ? "https://chatgpt.com/"
+                : "https://claude.ai/new",
+            );
+        }
+        send({
+          notice:
+            msg.target === "draft"
+              ? "Review the draft in Claude."
+              : "Copied. Paste into the chat to review.",
+        });
+      } catch {
+        send({ notice: "Couldn’t open the app. Use Copy prompt instead." });
+      }
+      break;
+    }
+    case "cancelAsk":
+      pendingThread?.abort();
+      break;
+    case "agent": {
+      const { requestId } = msg;
+      if (
+        !session ||
+        session.closed ||
+        pendingThread ||
+        connecting ||
+        !/^[-a-f0-9]{36}$/.test(requestId)
+      ) {
+        send({ reply: { requestId } });
+        break;
+      }
+      pendingThread = new AbortController();
+      try {
+        const signal = AbortSignal.any([
+          pendingThread.signal,
+          AbortSignal.timeout(60000),
+        ]);
+        const finding = await agents.answer(
+          vault,
+          msg,
+          signal,
+          models,
+          catalog,
+        );
+        signal.throwIfAborted();
+        send({ reply: { requestId, finding } });
+      } catch {
+        send({ reply: { requestId } });
+      } finally {
+        pendingThread = undefined;
+      }
+      break;
+    }
     case "inputs":
       listInputs();
       break;
     case "options":
+      capabilities();
+      void restoreProject();
       listInputs();
-      send({ openAI: !!process.env.OPENAI_API_KEY, t3: !!t3 });
+      send({ t3: !!t3 });
       models = await localModels();
       send({ models });
       break;
@@ -319,6 +535,10 @@ ipcMain.on("command", async (e, msg) => {
       else panel.close();
       break;
     case "start":
+      if (connecting) {
+        send({ error: "Finish connection setup first." });
+        break;
+      }
       if (!session && !starting) {
         prefs = msg.prefs ?? {};
         start(!!msg.cloud);
@@ -422,7 +642,14 @@ ipcMain.on("command", async (e, msg) => {
           )
         )
           throw Error("Destination changed");
+        if (typeof msg.question !== "string" || msg.question.length > 500)
+          throw Error();
+        const folder = projectFolder;
+        pendingThread.signal.throwIfAborted();
         const finding = await askThread(t3, msg, pendingThread.signal);
+        try {
+          vault.set("thread", { ...selected, folder });
+        } catch {}
         send({ reply: { requestId, finding } });
       } catch {
         send({ reply: { requestId } });
@@ -446,7 +673,10 @@ ipcMain.on("command", async (e, msg) => {
         s.busy = true;
         try {
           const finding = s.cloud
-            ? await ask(msg.text)
+            ? await ask(
+                msg.text,
+                vault.get("openai") || process.env.OPENAI_API_KEY,
+              )
             : await askLocal(msg.model, msg.text);
           if (s === session || !session) send({ finding });
         } catch {
@@ -512,6 +742,10 @@ ipcMain.on("command", async (e, msg) => {
   }
 });
 app.whenReady().then(() => {
+  vault = require("./vault.cjs").vault(
+    path.join(app.getPath("userData"), "connections.bin"),
+    require("electron").safeStorage,
+  );
   Menu.setApplicationMenu(
     mac
       ? Menu.buildFromTemplate([{ role: "appMenu" }, { role: "editMenu" }])

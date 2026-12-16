@@ -30,9 +30,9 @@ Pin a question for later or check it off as you go. On Omarchy, the bird also li
 
 ## What leaves your computer?
 
-English speech recognition runs on your device with whisper.cpp. Warbler doesn’t save call audio to disk. If you enable clip rechecking, it holds up to five minutes of audio in memory during the call. It saves the transcript and clips locally as plain Markdown by default. Turn saving off before the call to skip that record.
+By default, English speech recognition runs on your device with whisper.cpp. In the source preview, choosing ElevenLabs, Deepgram or OpenAI for transcription sends speech from the selected inputs to that service throughout the call. Warbler doesn’t save call audio to disk. If you enable clip rechecking, it holds up to five minutes of audio in memory during the call. It saves the transcript and clips locally as plain Markdown by default. Turn saving off before the call to skip that record.
 
-The two suggested questions come from simple rules. They can’t verify a claim. For research you can choose Ollama, review an excerpt for T3 Code or enable OpenAI. In OpenAI mode every grab immediately sends the selected text to OpenAI and may cost money. [Read the guide](docs/guide.md) before connecting an assistant.
+The two suggested questions come from simple rules. They can’t verify a claim. In the source preview, review a clip and ask a connected assistant, or copy it into ChatGPT or Claude. You can also choose automatic answers from Ollama or OpenAI before the call. In automatic OpenAI mode every grab immediately sends the selected text to OpenAI and may cost money. [Read the guide](docs/guide.md) before connecting an assistant.
 
 ## Build the preview
 

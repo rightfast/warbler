@@ -105,6 +105,24 @@ try {
   await click("Expand panel");
   await verifySurface(height);
   assert.equal(await page.getByText("Research with OpenAI").count(), 0);
+  await click("Connections");
+  await page.getByLabel("API key", { exact: true }).fill("fixture-only");
+  await click("Save key");
+  await page.getByRole("button", { name: "Remove key" }).waitFor();
+  await click("← Back to setup");
+  const consent = page.getByLabel("Everyone agreed to this.");
+  await consent.check();
+  const speech = page.getByRole("combobox", { name: "Transcription" });
+  await speech.selectOption("openai");
+  assert.equal(await consent.isChecked(), false);
+  await page.getByText(/OpenAI receives audio/).waitFor();
+  await speech.selectOption("");
+  await click("Connections");
+  await click("Remove key");
+  await page
+    .getByRole("button", { name: "Remove key" })
+    .waitFor({ state: "detached" });
+  await click("← Back to setup");
   await click("Settings");
   await page.getByLabel("Double-check clips").check();
   const mic = page.getByRole("combobox", { name: "Microphone", exact: true });
@@ -133,9 +151,9 @@ try {
   await page.getByText(/Local clip/).waitFor();
   await page.getByText("Clipped transcript").click();
   assert.ok((await page.locator("article details p").count()) >= 2);
-  await page.getByText("Ask another assistant").click();
-  await page.getByText("Copy & open ChatGPT", { exact: true }).waitFor();
-  await page.getByText("Ask T3 Code").click();
+
+  await page.getByText("Copy & open ChatGPT web", { exact: true }).waitFor();
+  await page.getByLabel("Destination").selectOption("thread");
   await app.evaluate(({ dialog }) => {
     dialog.showOpenDialog = async () => ({
       canceled: false,
@@ -145,6 +163,7 @@ try {
   await click("Choose a T3 project");
   await page.getByLabel("T3 thread").selectOption("fixture-id");
   assert.equal(await page.getByLabel("T3 thread").locator("option").count(), 2);
+  await page.locator(".wb-review summary").click();
   await page.getByLabel("Review the excerpt").fill("Only these words");
   await click("Send excerpt to T3");
   await page.getByText("Fixture response", { exact: false }).waitFor();

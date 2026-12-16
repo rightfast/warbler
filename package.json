@@ -20,8 +20,10 @@
     "@fontsource-variable/dm-sans": "^5",
     "@fontsource-variable/fraunces": "^5",
     "@fontsource/dm-mono": "^5",
+    "jose": "^6.3.1",
+    "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react": "^19.3.1"
+    "ws": "^8.23.2"
   },
   "devDependencies": {
     "@electron/osx-sign": "2.7.2",

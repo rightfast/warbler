@@ -1,3 +1,4 @@
+import { Ask, Connect, services, type Connections } from "./Ask";
 import { LinkArrow } from "./arrow";
 import { Meetings, Levels, loadPrefs, defaults } from "./Meetings";
 import { useEffect, useState, useRef, useMemo } from "react";
@@ -20,6 +21,8 @@ import {
 } from "./model";
 type Bridge = { postMessage: (msg: Record<string, unknown>) => void };
 type EventData = {
+  connections?: Connections;
+  selected?: string;
   threads?: { id: string; title: string; model: string; mode: string }[];
   project?: string;
   choosing?: boolean;
@@ -95,6 +98,17 @@ export function Bird({
   );
 }
 export default function Warbler({ native = false }: { native?: boolean }) {
+  const [info, setInfo] = useState<Connections>({
+    keys: [],
+    agents: [],
+    persistent: false,
+    connecting: false,
+    plan: false,
+    catalog: [],
+    mac: false,
+  });
+  const [speech, setSpeech] = useState("");
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [hasThread, setThreadAvailable] = useState(false);
   const [threads, setThreads] = useState<EventData["threads"]>();
   const [choosing, setChoosing] = useState(false);
@@ -148,7 +162,7 @@ export default function Warbler({ native = false }: { native?: boolean }) {
   const [waiting, wait] = useState<{ minutes: number; at: number }>(),
     [flushed, readyNow] = useState(false);
   const [reviewing, review] = useState<Clip>();
-  const doubleCheck = native && prefs.recheck && !prefs.precise;
+  const doubleCheck = native && !speech && prefs.recheck && !prefs.precise;
   const busy =
     !!reviewing ||
     !!waiting ||
@@ -281,11 +295,24 @@ export default function Warbler({ native = false }: { native?: boolean }) {
   useEffect(() => {
     const onNative = (event: Event) => {
       const d = (event as CustomEvent<EventData>).detail;
+      if (d.connections) {
+        setInfo(d.connections);
+        if (speech && !d.connections.keys.includes(speech)) {
+          setSpeech("");
+          agree(false);
+        }
+      }
       if (d.models) setModels(d.models);
-      if (d.openAI) setOpenAI(true);
+      if (d.openAI !== undefined) {
+        setOpenAI(d.openAI);
+        if (!d.openAI && cloud) {
+          chooseProvider("");
+          agree(false);
+        }
+      }
       if (d.choosing !== undefined) setChoosing(d.choosing);
       if (d.threads) {
-        setThread("");
+        setThread(d.selected ?? "");
         setThreads(d.threads);
         setProject(d.project ?? "");
       }
@@ -295,7 +322,9 @@ export default function Warbler({ native = false }: { native?: boolean }) {
         setClips((all) => all.map((c) => attachReply(c, requestId, finding)));
         animate(finding ? "landing" : "", 1350);
         tell(
-          finding ? "T3 answered." : "Check the thread before trying again.",
+          finding
+            ? "Answer received."
+            : "No reply. Check the destination before retrying.",
         );
       }
       if (
@@ -378,7 +407,7 @@ export default function Warbler({ native = false }: { native?: boolean }) {
   useEffect(() => {
     if (native && running && prefs.save && (lines.length || clips.length))
       host()?.postMessage({ action: "checkpoint", text: notes(lines, clips) });
-    if (native && ended && !busy && prefs.save)
+    if (native && ended && !busy && !sending && prefs.save)
       host()?.postMessage({ action: "save", text: notes(lines, clips) });
     else if (!native && ended && !busy) {
       try {
@@ -425,6 +454,13 @@ export default function Warbler({ native = false }: { native?: boolean }) {
       />
     );
   }
+  useEffect(() => {
+    if (!native || !current) return;
+    const node = document.querySelector(
+      current.threadAnswer ? ".wb-latest" : ".wb-history",
+    );
+    node?.scrollIntoView({ block: "nearest" });
+  }, [native, current?.id, current?.threadAnswer]);
   const ready = !native || running || ended;
   const hasRange = range.length > 0;
   return (
@@ -462,7 +498,9 @@ export default function Warbler({ native = false }: { native?: boolean }) {
                 ? "Ended"
                 : native
                   ? running
-                    ? "Recording"
+                    ? speech
+                      ? services[speech]
+                      : "Recording"
                     : "Mic off"
                   : "Sample call"}
             </small>
@@ -515,7 +553,13 @@ export default function Warbler({ native = false }: { native?: boolean }) {
             </div>
           )}
         </header>
-        {!ready && view ? (
+        {!ready && view === "Connections" ? (
+          <Connect
+            info={info}
+            post={(msg) => host()?.postMessage(msg)}
+            close={() => setView("")}
+          />
+        ) : !ready && view ? (
           <Meetings
             post={(msg) => host()?.postMessage(msg)}
             prefs={prefs}
@@ -537,11 +581,51 @@ export default function Warbler({ native = false }: { native?: boolean }) {
               <button disabled={starting} onClick={() => setView("Meetings")}>
                 Meetings
               </button>
+              <button
+                disabled={starting}
+                onClick={() => {
+                  agree(false);
+                  setView("Connections");
+                }}
+              >
+                Connections
+              </button>
               <button disabled={starting} onClick={() => setView("Settings")}>
                 Settings
               </button>
             </div>
             <h2>Before you listen</h2>
+            {info.keys.some((k) => k !== "claude") && (
+              <label className="wb-choice">
+                Transcription
+                <select
+                  disabled={starting}
+                  value={speech}
+                  onChange={(e) => {
+                    setSpeech(e.target.value);
+                    agree(false);
+                  }}
+                >
+                  <option value="">Whisper · on this device</option>
+                  {info.keys
+                    .filter((k) => k !== "claude")
+                    .map((k) => (
+                      <option key={k} value={k}>
+                        {services[k]} · cloud
+                      </option>
+                    ))}
+                </select>
+              </label>
+            )}
+            {speech && (
+              <p>
+                <strong>
+                  {services[speech]} receives audio from the selected inputs
+                  throughout this call. API charges apply.
+                </strong>{" "}
+                Local rechecking is off.
+              </p>
+            )}
             <p>
               {prefs.input === "mic"
                 ? "Warbler will use only your microphone."
@@ -578,7 +662,7 @@ export default function Warbler({ native = false }: { native?: boolean }) {
                     ? "Each clip goes to OpenAI for web research. API charges apply."
                     : model
                       ? "Ollama reads each clip on this computer."
-                      : "Warbler uses keywords to pick two questions. Your transcript stays here."}
+                      : "Warbler picks two questions from the words in your clip."}
                 </small>
               </label>
             ) : (
@@ -593,7 +677,11 @@ export default function Warbler({ native = false }: { native?: boolean }) {
             <button
               onClick={() =>
                 copy(
-                  "May I transcribe this call on my device" +
+                  (speech
+                    ? "May I send audio from this call to " +
+                      services[speech] +
+                      " for transcription"
+                    : "May I transcribe this call on my device") +
                     (doubleCheck
                       ? " and keep up to five minutes of audio in memory to check clips"
                       : "") +
@@ -617,10 +705,14 @@ export default function Warbler({ native = false }: { native?: boolean }) {
             </label>
             <button
               className="wb-go"
-              disabled={!consent || starting}
+              disabled={!consent || starting || info.connecting}
               onClick={() => {
                 start(true);
-                host()?.postMessage({ action: "start", cloud, prefs });
+                host()?.postMessage({
+                  action: "start",
+                  cloud,
+                  prefs: { ...prefs, speech, audioConsent: consent },
+                });
               }}
             >
               {starting ? "Starting…" : "Start listening"}
@@ -832,149 +924,79 @@ export default function Warbler({ native = false }: { native?: boolean }) {
                       </option>
                     ))}
                   </select>
-                  <button onClick={() => copy(prompt(current))}>
-                    Copy prompt
-                  </button>
-                </div>
-                {native &&
-                  hasThread &&
-                  running &&
-                  !current.threadAnswer &&
-                  (current.finding || current.failed) && (
-                    <details className="wb-share wb-thread" key={current.id}>
-                      <summary>
-                        {current.threadRequest
-                          ? "Waiting for T3…"
-                          : "Ask T3 Code"}
-                      </summary>
-                      <p>
-                        Pick a dedicated thread. Its tools stay enabled and its
-                        provider can keep the text. Ask the group before
-                        sending.
-                      </p>
-                      <button
-                        disabled={sending || choosing}
-                        onClick={() => {
-                          setChoosing(true);
-                          host()?.postMessage({ action: "project" });
-                        }}
-                      >
-                        {choosing
-                          ? "Looking for threads…"
-                          : project
-                            ? "Change project"
-                            : "Choose a T3 project"}
-                      </button>
-                      {threads?.length ? (
-                        <label>
-                          Thread in {project}
-                          <select
-                            aria-label="T3 thread"
-                            disabled={sending || choosing}
-                            value={thread}
-                            onChange={(e) => setThread(e.target.value)}
-                          >
-                            <option value="">Choose a thread</option>
-                            {threads.map((t) => (
-                              <option key={t.id} value={t.id}>
-                                {t.title} · {t.model} · {t.mode}
-                              </option>
-                            ))}
-                          </select>
-                          <small>
-                            {threads.find((t) => t.id === thread)?.mode ===
-                            "full-access"
-                              ? "Full access. This agent can run commands without asking."
-                              : ""}
-                          </small>
-                        </label>
-                      ) : (
-                        threads && (
-                          <p>
-                            No idle threads found. Open a dedicated thread in T3
-                            and choose the project again.
-                          </p>
-                        )
-                      )}
-                      <label>
-                        Review the excerpt
-                        <textarea
-                          rows={4}
-                          maxLength={24000}
-                          defaultValue={current.lines.map(lineText).join("\n")}
-                          disabled={sending}
-                        />
-                      </label>
-                      {current.threadFailed && (
-                        <p role="alert">
-                          No answer came back. Check T3 before sending again.
-                        </p>
-                      )}
-                      <button
-                        className="wb-go"
-                        disabled={
-                          sending ||
-                          choosing ||
-                          !/^[a-zA-Z0-9][a-zA-Z0-9:_-]{0,199}$/.test(thread)
-                        }
-                        onClick={(e) => {
-                          const text = e.currentTarget
-                            .closest("details")
-                            ?.querySelector("textarea")
-                            ?.value.trim();
-                          if (!text || text.length > 24000) {
-                            tell("Choose a shorter passage with speech.");
-                            return;
-                          }
-                          const requestId = crypto.randomUUID();
-                          setClips((all) =>
-                            all.map((c) =>
-                              c.id === current.id
-                                ? {
-                                    ...c,
-                                    threadRequest: requestId,
-                                    threadFailed: false,
-                                  }
-                                : c,
-                            ),
-                          );
-                          animate("launch", 950);
-                          tell("");
-                          host()?.postMessage({
-                            action: "thread",
-                            thread,
-                            requestId,
-                            text,
-                          });
-                        }}
-                      >
-                        Send excerpt to T3
-                      </button>
-                    </details>
+                  {!native && (
+                    <button onClick={() => copy(prompt(current))}>
+                      Copy prompt
+                    </button>
                   )}
+                </div>
                 {native && (
-                  <details className="wb-share">
-                    <summary>Ask another assistant</summary>
-                    <p>
-                      Copy this clip and its prompt, then paste into T3 Code or
-                      a chat. Check with the group before sharing.
-                    </p>
-                    <button
-                      onClick={() =>
-                        copy(prompt(current), "https://chatgpt.com/")
-                      }
-                    >
-                      Copy & open ChatGPT <LinkArrow />
-                    </button>
-                    <button
-                      onClick={() =>
-                        copy(prompt(current), "https://claude.ai/new")
-                      }
-                    >
-                      Copy & open Claude <LinkArrow />
-                    </button>
-                  </details>
+                  <Ask
+                    key={current.id}
+                    draftText={drafts[current.id!]}
+                    edit={(text) =>
+                      setDrafts((old) => ({ ...old, [current.id!]: text }))
+                    }
+                    clip={current}
+                    info={info}
+                    models={models}
+                    running={running}
+                    t3={hasThread}
+                    threads={threads}
+                    project={project}
+                    thread={thread}
+                    select={setThread}
+                    choosing={choosing}
+                    choose={() => {
+                      setChoosing(true);
+                      host()?.postMessage({ action: "project" });
+                    }}
+                    post={(msg) => host()?.postMessage(msg)}
+                    sending={sending || busy}
+                    copy={copy}
+                    paste={(answer) =>
+                      setClips((all) =>
+                        all.map((c) =>
+                          c.id === current.id
+                            ? {
+                                ...c,
+                                answers: [
+                                  ...(c.answers ?? []),
+                                  { label: "Pasted answer", answer },
+                                ],
+                              }
+                            : c,
+                        ),
+                      )
+                    }
+                    submit={(data, label) => {
+                      const requestId = crypto.randomUUID();
+                      setClips((all) =>
+                        all.map((c) =>
+                          c.id === current.id
+                            ? {
+                                ...c,
+                                threadRequest: requestId,
+                                threadFailed: false,
+                                pendingLabel: label,
+                              }
+                            : c,
+                        ),
+                      );
+                      animate("launch", 950);
+                      host()?.postMessage({
+                        ...data,
+                        action: data.target === "thread" ? "thread" : "agent",
+                        requestId,
+                      });
+                    }}
+                  />
                 )}
+                {current.answers?.map(({ label, answer }, i) => (
+                  <p key={i} className="wb-return">
+                    <strong>{label}</strong> {answer}
+                  </p>
+                ))}
                 <div aria-live="polite">
                   {current.finding ? (
                     <>
@@ -985,8 +1007,9 @@ export default function Warbler({ native = false }: { native?: boolean }) {
                         <p>{current.finding.answer}</p>
                       )}
                       {current.threadAnswer && (
-                        <p className="wb-return">
-                          <strong>T3 Code</strong> {current.threadAnswer}
+                        <p className="wb-return wb-latest">
+                          <strong>{current.answerLabel ?? "T3 Code"}</strong>{" "}
+                          {current.threadAnswer}
                         </p>
                       )}
                       {current.finding.sources?.map((s, i) => (
@@ -1034,7 +1057,7 @@ export default function Warbler({ native = false }: { native?: boolean }) {
                   <button
                     onClick={() => copy(current.lines.map(lineText).join("\n"))}
                   >
-                    Copy excerpt
+                    Copy original excerpt
                   </button>
                   {current.lines.map((l, i) => (
                     <p key={i}>

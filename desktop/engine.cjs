@@ -86,13 +86,13 @@ function unpack(data) {
   ].slice(0, 2);
   return { answer: answer.trim(), questions: questions.slice(0, 3), sources };
 }
-async function ask(text) {
+async function ask(text, key = process.env.OPENAI_API_KEY, signal) {
   const res = await fetch("https://api.openai.com/v1/responses", {
     redirect: "error",
     method: "POST",
-    signal: AbortSignal.timeout(45000),
+    signal: signal ?? AbortSignal.timeout(45000),
     headers: {
-      Authorization: "Bearer " + process.env.OPENAI_API_KEY,
+      Authorization: "Bearer " + key,
       "Content-Type": "application/json",
     },
     body: JSON.stringify({
@@ -178,11 +178,11 @@ async function localModels() {
     return [];
   }
 }
-async function askLocal(model, text) {
+async function askLocal(model, text, signal) {
   const res = await fetch(api + "chat", {
     method: "POST",
     redirect: "error",
-    signal: AbortSignal.timeout(45000),
+    signal: signal ?? AbortSignal.timeout(45000),
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       model,

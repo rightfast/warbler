@@ -808,3 +808,63 @@
 .wb-demo a {
   color: inherit;
 }
+.native .wb-ask,
+.native .wb-connect {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.native .wb-ask {
+  margin: 12px 0 18px;
+}
+.native .wb-ask small {
+  display: block;
+  line-height: 1.45;
+  margin: 8px 0;
+}
+.native .wb-ask label,
+.native .wb-connect label {
+  min-width: 0;
+}
+.native .wb-ask select,
+.native .wb-ask textarea,
+.native .wb-connect select,
+.native .wb-connect input[type="password"] {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  width: 100%;
+}
+.native .wb-ask .wb-go,
+.native .wb-connect .wb-go {
+  display: block;
+  width: 100%;
+  margin: 10px 0;
+}
+.native .wb-ask button + button,
+.native .wb-connect button + button {
+  margin-inline-start: 10px;
+}
+.native .wb-ask details {
+  margin: 10px 0;
+}
+.native .wb-ask summary {
+  cursor: pointer;
+}
+.native .wb-connect fieldset {
+  border: 0;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+}
+.native .wb-connect input[type="password"] {
+  height: auto;
+  padding: 9px;
+  border: 1px solid #a8bdb3;
+  border-radius: 8px;
+  background: #fffdf6;
+  color: inherit;
+}
+.native .wb-nav {
+  flex-wrap: wrap;
+  gap: 8px;
+}

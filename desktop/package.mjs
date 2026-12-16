@@ -22,6 +22,10 @@ if (platform !== process.platform || arch !== process.arch)
 const dir = resolve("dist/panel");
 for (const name of [
   "records.cjs",
+  "vault.cjs",
+  "plan.cjs",
+  "connections.cjs",
+  "scribe.cjs",
   "t3.cjs",
   "reply.json",
   "listener.cjs",
@@ -41,6 +45,13 @@ writeFileSync(
     main: "main.cjs",
   }),
 );
+for (const name of ["jose", "ws"]) {
+  const root = resolve("node_modules", name);
+  (await import("node:fs")).cpSync(root, join(dir, "node_modules", name), {
+    recursive: true,
+    dereference: true,
+  });
+}
 const notices = [
   ["Warbler", "LICENSE"],
   ["Warbler notices", "NOTICE"],

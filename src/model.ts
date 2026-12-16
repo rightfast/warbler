@@ -8,6 +8,9 @@ export type Clip = {
   id?: string;
   threadRequest?: string;
   threadAnswer?: string;
+  answers?: { label: string; answer: string }[];
+  pendingLabel?: string;
+  answerLabel?: string;
   threadFailed?: boolean;
   from: number;
   to: number;
@@ -98,10 +101,19 @@ export function attachReply(
   if (!result) return updated;
   return {
     ...updated,
+    answers: c.threadAnswer
+      ? [
+          ...(c.answers ?? []),
+          { label: c.answerLabel ?? "T3 Code", answer: c.threadAnswer },
+        ]
+      : c.answers,
+    answerLabel: c.pendingLabel,
     threadAnswer: result.answer,
     finding: {
       answer: c.finding?.answer ?? "",
-      sources: c.finding?.sources,
+      sources: [
+        ...new Set([...(c.finding?.sources ?? []), ...(result.sources ?? [])]),
+      ],
       questions: [...(c.finding?.questions ?? []), ...result.questions],
     },
   };
@@ -114,7 +126,10 @@ export function notes(lines: Line[], clips: Clip[]) {
         "## " + clock(c.from) + " – " + clock(c.to),
         ...c.lines.map(lineText),
         c.finding?.answer ?? c.failed ?? "Waiting for an answer",
-        ...(c.threadAnswer ? ["T3 Code — " + c.threadAnswer] : []),
+        ...(c.answers ?? []).map((a) => a.label + " — " + a.answer),
+        ...(c.threadAnswer
+          ? [(c.answerLabel ?? "T3 Code") + " — " + c.threadAnswer]
+          : []),
         ...(c.finding?.sources ?? []),
         ...(c.finding?.questions.map(
           (q, i) =>
