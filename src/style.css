@@ -1069,3 +1069,21 @@
     padding: 8px 14px;
   }
 }
+
+@media (max-height: 500px) {
+  .native .wb-files.wb-practice {
+    gap: 8px;
+    padding: 10px 16px;
+  }
+  .native .wb-practice p {
+    font-size: 14px;
+    line-height: 1.35;
+  }
+  .native .wb-practice p strong {
+    display: inline;
+    margin-right: 4px;
+  }
+  .native .wb-practice h2 {
+    font-size: 22px;
+  }
+}

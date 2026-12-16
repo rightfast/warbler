@@ -395,6 +395,7 @@ export default function Warbler({ native = false }: { native?: boolean }) {
     pick(false);
     if (!native) end(true);
     else {
+      setFinishing(true);
       tell("Finishing transcript…");
       start(true);
     }
@@ -438,7 +439,7 @@ export default function Warbler({ native = false }: { native?: boolean }) {
       if (d.reply) {
         const { requestId, finding } = d.reply;
         const owner = clips.find((c) => c.threadRequest === requestId);
-        if (owner && (!sheet || compact || owner !== current)) mark(owner.id);
+        if (owner && (!sheet || owner !== current)) mark(owner.id);
         setClips((all) => all.map((c) => attachReply(c, requestId, finding)));
         animate(finding ? "landing" : "", 1350);
         tell(finding ? "Answer received." : "");
@@ -476,6 +477,7 @@ export default function Warbler({ native = false }: { native?: boolean }) {
         tell("");
       }
       if (d.stopped) {
+        setFinishing(false);
         review(undefined);
         wait(undefined);
         readyNow(false);
@@ -619,7 +621,8 @@ export default function Warbler({ native = false }: { native?: boolean }) {
     const id = setTimeout(() => tell(""), 2200);
     return () => clearTimeout(id);
   }, [message, native]);
-  const ready = !native || running || ended || (starting && sheet);
+  const [finishing, setFinishing] = useState(false);
+  const ready = !native || running || ended || finishing;
   const hasRange = range.length > 0;
   const split = native ? (current?.replyStart ?? 0) : 0;
   const questions = current?.finding?.questions.map((q, i) => (
@@ -693,7 +696,9 @@ export default function Warbler({ native = false }: { native?: boolean }) {
                     ? speech
                       ? services[speech]
                       : "Recording"
-                    : "Mic off"
+                    : finishing
+                      ? "Finishing…"
+                      : "Mic off"
                   : "Sample call"}
             </small>
           </div>
@@ -760,7 +765,10 @@ export default function Warbler({ native = false }: { native?: boolean }) {
             found={found}
             info={info}
             post={(msg) => host()?.postMessage(msg)}
-            close={() => setView("")}
+            close={() => {
+              tell("");
+              setView("");
+            }}
           />
         ) : !ready && view ? (
           <Meetings
@@ -964,7 +972,7 @@ export default function Warbler({ native = false }: { native?: boolean }) {
               {starting ? "Starting…" : "Start listening"}
             </button>
           </div>
-        ) : (
+        ) : finishing ? null : (
           <>
             {native && ended && !sheet && (
               <div className="wb-summary">
@@ -1118,7 +1126,9 @@ export default function Warbler({ native = false }: { native?: boolean }) {
                     }
                   >
                     {unread
-                      ? "View reply"
+                      ? clips.find((c) => c.id === unread)?.threadFailed
+                        ? "Review failed request"
+                        : "View reply"
                       : sending
                         ? "Waiting…"
                         : "Clips (" + clips.length + ")"}
@@ -1280,8 +1290,9 @@ export default function Warbler({ native = false }: { native?: boolean }) {
                     )}
                     {current.threadFailed && (
                       <p role="alert">
-                        No reply. Check the destination before trying again. You
-                        can copy your edited prompt from Try again.
+                        {ended
+                          ? "No reply came back before the call ended."
+                          : "No reply. Check the destination before sending again."}
                       </p>
                     )}
                     <div aria-live="polite">

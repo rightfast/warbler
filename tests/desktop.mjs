@@ -130,7 +130,18 @@ try {
     .waitFor({ state: "detached" });
   await click("← Back to setup");
   await click("Try a sample call");
-  await click("Grab sample minute");
+  assert.equal(await page.getByText("Key removed.").count(), 0);
+  const grabSample = page.getByRole("button", {
+    name: "Grab the last minute",
+    exact: true,
+  });
+  await grabSample.waitFor();
+  assert.ok(
+    await grabSample.evaluate(
+      (el) => el.getBoundingClientRect().bottom <= innerHeight,
+    ),
+  );
+  await grabSample.click();
   await page.getByText("Who did we count each time?").waitFor();
   await click("Back to setup");
   assert(

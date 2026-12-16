@@ -64,15 +64,26 @@ try {
       BrowserWindow.getAllWindows()[0].getBounds(),
     );
   const start = await bounds();
-  for (const name of ["Collapse panel", "Expand panel"]) {
-    await page.getByRole("button", { name }).click();
-    await page.waitForFunction(
-      (h) => window.innerHeight === h,
-      name === "Collapse panel" ? 76 : start.height,
-    );
-    const { x, y } = await bounds();
-    assert.deepEqual([x, y], [start.x, start.y]);
-  }
+  for (let cycle = 0; cycle < 10; cycle++)
+    for (const name of ["Collapse panel", "Expand panel"]) {
+      await page.getByRole("button", { name }).click();
+      await page.waitForFunction(
+        (h) => window.innerHeight === h,
+        name === "Collapse panel" ? 76 : start.height,
+      );
+      const { x, y } = await bounds();
+      assert.deepEqual([x, y], [start.x, start.y]);
+    }
+  await app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()[0].setSize(340, 420),
+  );
+  await page.waitForFunction(() => innerWidth === 340 && innerHeight === 420);
+  assert.ok(
+    await page
+      .getByRole("button", { name: "Start listening" })
+      .evaluate((el) => el.getBoundingClientRect().bottom <= innerHeight),
+  );
+  await page.emulateMedia({ reducedMotion: "reduce" });
   // Replace both device methods before setup. Never touch a real input.
   await page.evaluate(() => {
     Object.defineProperty(navigator, "mediaDevices", {
@@ -91,7 +102,17 @@ try {
   const click = (name) =>
     page.getByRole("button", { name, exact: true }).click();
   await click("Try a sample call");
-  await click("Grab sample minute");
+  const grabSample = page.getByRole("button", {
+    name: "Grab the last minute",
+    exact: true,
+  });
+  await grabSample.waitFor();
+  assert.ok(
+    await grabSample.evaluate(
+      (el) => el.getBoundingClientRect().bottom <= innerHeight,
+    ),
+  );
+  await grabSample.click();
   await page.getByText("Who did we count each time?").waitFor();
   await click("Back to setup");
   assert(
