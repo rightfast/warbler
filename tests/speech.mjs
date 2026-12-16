@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve, join } from "node:path";
+import { availableParallelism } from "node:os";
 import engine from "../desktop/engine.cjs";
 import { listener } from "../desktop/listener.cjs";
 const root = resolve(".local/warbler");
@@ -17,6 +18,10 @@ async function measure(run) {
   assert.match(text, /Americans/i);
   return Math.round(performance.now() - t);
 }
+console.log("Speech CPU budget", {
+  available: availableParallelism(),
+  workers: engine.speechThreads(),
+});
 const cold = [];
 for (let i = 0; i < 3; i++)
   cold.push(await measure(() => engine.transcribe(cli, model, first)));

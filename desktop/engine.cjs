@@ -1,4 +1,13 @@
 const { spawn } = require("node:child_process");
+const { availableParallelism } = require("node:os");
+// Whisper synchronizes workers at each layer. On small virtual Macs,
+// a descheduled worker can leave all the others spinning.
+function speechThreads(
+  platform = process.platform,
+  cores = availableParallelism(),
+) {
+  return platform === "darwin" && cores <= 4 ? 1 : Math.min(4, cores);
+}
 function wav(pcm) {
   const h = Buffer.alloc(44);
   h.write("RIFF");
@@ -27,7 +36,7 @@ function transcribe(cli, model, pcm, full = false) {
         "-m",
         model,
         "-t",
-        "4",
+        String(speechThreads()),
         // A 640-token audio context covers the five-second live window with headroom.
         ...(!full && pcm.length <= 160000 ? ["-ac", "640"] : []),
         "-nt",
@@ -46,10 +55,16 @@ function transcribe(cli, model, pcm, full = false) {
     proc.stderr.resume();
     proc.stdin.on("error", () => {});
     proc.on("error", reject);
-    proc.on("close", (code) =>
+    proc.on("close", (code, signal) =>
       code === 0
         ? resolve(text.trim())
-        : reject(Error("Whisper could not transcribe this audio.")),
+        : reject(
+            Error(
+              proc.killed
+                ? "Whisper timed out after 30 seconds."
+                : `Whisper stopped (${signal || code}).`,
+            ),
+          ),
     );
     proc.stdin.end(wav(pcm));
   });
@@ -181,6 +196,7 @@ module.exports = {
   localModels,
   askLocal,
   transcribe,
+  speechThreads,
   wav,
   ask,
   unpack,

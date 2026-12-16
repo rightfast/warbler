@@ -1,5 +1,6 @@
 #include <whisper.h>
 #include <cstdint>
+#include <cstdlib>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -15,7 +16,9 @@ int main(int argc, char **argv) {
     if (!ctx) return 2;
 
     auto opts = whisper_full_default_params(WHISPER_SAMPLING_BEAM_SEARCH);
-    opts.n_threads = 4;
+    const char *threads = std::getenv("WARBLER_THREADS");
+    opts.n_threads = threads && threads[0] >= '1' && threads[0] <= '4' && !threads[1]
+        ? threads[0] - '0' : 4;
 #ifdef __linux__
     // Whisper workers synchronize on each layer. Avoid making a small CPU
     // allocation time-slice workers that are waiting for one another.

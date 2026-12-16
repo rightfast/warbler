@@ -1,5 +1,5 @@
 const { spawn } = require("node:child_process");
-const { transcribe } = require("./engine.cjs");
+const { transcribe, speechThreads } = require("./engine.cjs");
 
 // Whisper occasionally loops one complete sentence inside a single short frame.
 function unloop(text) {
@@ -12,7 +12,11 @@ function unloop(text) {
 function listener(binary, cli, model, onFallback, full = false) {
   const child = spawn(binary, full ? [model, "full"] : [model], {
     stdio: ["pipe", "pipe", "ignore"],
-    env: { ...process.env, OPENAI_API_KEY: "" },
+    env: {
+      ...process.env,
+      OPENAI_API_KEY: "",
+      WARBLER_THREADS: String(speechThreads()),
+    },
   });
   let pending,
     failed = false,
