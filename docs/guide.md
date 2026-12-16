@@ -14,7 +14,7 @@ Obtain agreement first. The app captures all system audio, including unrelated s
 
 Grab with the bird, the time buttons, or Ctrl + Alt + 1, 2 or 5. Use Ctrl + Alt + S and choose two lines for a custom span. Click a single line for one utterance. Only one research request runs at a time.
 
-## Connections in the source preview
+## Connections
 
 Leave **Transcription** on Whisper for local speech recognition. To try cloud transcription, open **Connections** before the call, save an API key and return to setup. Choose ElevenLabs, Deepgram or OpenAI and ask everyone again. This shares speech throughout the call, including other sounds on the selected inputs. Provider charges and retention policies apply. Stop listening to end capture. Final buffered phrases may finish sending as the call ends.
 

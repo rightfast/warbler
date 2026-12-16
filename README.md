@@ -6,7 +6,7 @@ Someone says the signup rate doubled. You’re still thinking about who counted 
 
 Tap the bird. Warbler pulls up the last minute of your call and gives you two questions you can ask while everyone’s still there.
 
-**[Linux x64 preview](https://github.com/rightfast/warbler/releases/tag/v0.4.1)** · [Try the sample call](https://rightfast.studio/play/warbler) · [How it works](https://rightfast.studio/work/warbler) · [Release history](https://github.com/rightfast/warbler/releases)
+**[Mac and Linux downloads](https://github.com/rightfast/warbler/releases/tag/v0.5.0)** · [Try the sample call](https://rightfast.studio/play/warbler) · [How it works](https://rightfast.studio/work/warbler) · [Release history](https://github.com/rightfast/warbler/releases)
 
 The sample uses a scripted conversation. Your microphone stays off.
 
@@ -30,13 +30,13 @@ Pin a question for later or check it off as you go. On Omarchy, the bird also li
 
 ## What leaves your computer?
 
-By default, English speech recognition runs on your device with whisper.cpp. In the source preview, choosing ElevenLabs, Deepgram or OpenAI for transcription sends speech from the selected inputs to that service throughout the call. Warbler doesn’t save call audio to disk. If you enable clip rechecking, it holds up to five minutes of audio in memory during the call. It saves the transcript and clips locally as plain Markdown by default. Turn saving off before the call to skip that record.
+By default, English speech recognition runs on your device with whisper.cpp. Choosing ElevenLabs, Deepgram or OpenAI for transcription sends speech from the selected inputs to that service throughout the call. Warbler doesn’t save call audio to disk. If you enable clip rechecking, it holds up to five minutes of audio in memory during the call. It saves the transcript and clips locally as plain Markdown by default. Turn saving off before the call to skip that record.
 
-The two suggested questions come from simple rules. They can’t verify a claim. In the source preview, review a clip and ask a connected assistant, or copy it into ChatGPT or Claude. You can also choose automatic answers from Ollama or OpenAI before the call. In automatic OpenAI mode every grab immediately sends the selected text to OpenAI and may cost money. [Read the guide](docs/guide.md) before connecting an assistant.
+The two suggested questions come from simple rules. They can’t verify a claim. Review a clip and ask a connected assistant, or copy it into ChatGPT or Claude. You can also choose automatic answers from Ollama or OpenAI before the call. In automatic OpenAI mode every grab immediately sends the selected text to OpenAI and may cost money. [Read the guide](docs/guide.md) before connecting an assistant.
 
 ## Build the preview
 
-For Linux, [download the archive and follow the installation steps](https://github.com/rightfast/warbler/releases/tag/v0.4.1). The Mac download is pending notarization.
+For Linux, [download the archive and follow the installation steps](https://github.com/rightfast/warbler/releases/tag/v0.5.0). On Apple Silicon (macOS 14.2+), open the DMG and drag Warbler into Applications.
 
 To build from source, start on Apple Silicon with macOS 14.2+ and Xcode command line tools, or x64 Linux with a C++ compiler, PulseAudio utilities and a graphical session. Install Node 24+, Bun 1.4.5, CMake, curl, shasum and Git. Linux speech rehearsals also need espeak-ng and ffmpeg.
 
