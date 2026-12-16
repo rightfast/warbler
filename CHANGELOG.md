@@ -1,6 +1,6 @@
 # Warbler releases
 
-## In development
+## 0.7.0
 
 Try a minute of made-up conversation from setup. Tap the bird, pick a question and tick it off. No microphone, meeting file or assistant required. The shortcut stays available after the introduction shrinks.
 
