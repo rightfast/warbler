@@ -8,7 +8,12 @@ sha=$(git rev-parse "refs/tags/$tag^{commit}")
 [[ "$(gh api "repos/rightfast/warbler/commits/$tag" --jq .sha)" == "$sha" ]]
 cd .local/warbler-beta
 assets=()
-for suffix in linux-x64.tar.gz mac-arm64.dmg; do
+case "${1:-both}" in
+  both) suffixes=(linux-x64.tar.gz mac-arm64.dmg) ;;
+  linux) suffixes=(linux-x64.tar.gz) ;;
+  *) echo "Expected linux or both" >&2; exit 1 ;;
+esac
+for suffix in "${suffixes[@]}"; do
   file=warbler-$version-$suffix
   node --input-type=module - "$file" "$sha" <<'JS'
 import fs from 'node:fs'
