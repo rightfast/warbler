@@ -6,7 +6,7 @@ Someone says the signup rate doubled. You’re still thinking about who counted 
 
 Tap the bird. Warbler pulls up the last minute of your call and gives you two questions you can ask while everyone’s still there.
 
-**[Mac and Linux downloads](https://github.com/rightfast/warbler/releases/tag/v0.5.0)** · [Try the sample call](https://rightfast.studio/play/warbler) · [How it works](https://rightfast.studio/work/warbler) · [Release history](https://github.com/rightfast/warbler/releases)
+**[Mac and Linux downloads](https://github.com/rightfast/warbler/releases/latest)** · [Try the sample call](https://rightfast.studio/play/warbler) · [How it works](https://rightfast.studio/work/warbler) · [Release history](https://github.com/rightfast/warbler/releases)
 
 The sample uses a scripted conversation. Your microphone stays off.
 
@@ -34,9 +34,13 @@ By default, English speech recognition runs on your device with whisper.cpp. Cho
 
 The two suggested questions come from simple rules. They can’t verify a claim. Review a clip and ask a connected assistant, or copy it into ChatGPT or Claude. You can also choose automatic answers from Ollama or OpenAI before the call. In automatic OpenAI mode every grab immediately sends the selected text to OpenAI and may cost money. [Read the guide](docs/guide.md) before connecting an assistant.
 
-## Build the preview
+## Install Warbler
 
-For Linux, [download the archive and follow the installation steps](https://github.com/rightfast/warbler/releases/tag/v0.5.0). On Apple Silicon (macOS 14.2+), open the DMG and drag Warbler into Applications.
+For Linux, [download the archive and follow the installation steps](https://github.com/rightfast/warbler/releases/latest). On Apple Silicon (macOS 14.2+), open the DMG and drag Warbler into Applications.
+
+Version 0.6.0 adds update checks. If you have 0.5.0 or earlier, install the latest download once. [What changed and what we’re testing](CHANGELOG.md) · [Tell us where you got stuck](https://github.com/rightfast/warbler/issues/new?template=first-call.md)
+
+## Build from source
 
 To build from source, start on Apple Silicon with macOS 14.2+ and Xcode command line tools, or x64 Linux with a C++ compiler, PulseAudio utilities and a graphical session. Install Node 24+, Bun 1.4.5, CMake, curl, shasum and Git. Linux speech rehearsals also need espeak-ng and ffmpeg.
 

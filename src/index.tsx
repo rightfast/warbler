@@ -1,3 +1,4 @@
+import { Practice } from "./Practice";
 import { Updates, type UpdateInfo } from "./Updates";
 import { Ask, Connect, services, type Connections } from "./Ask";
 import { LinkArrow } from "./arrow";
@@ -20,8 +21,16 @@ import {
   type Finding,
   type Line,
 } from "./model";
+function prefsIssue(access: string) {
+  if (access === "missing")
+    return "No microphone found. Connect one or choose computer audio only.";
+  if (access === "denied" || access === "restricted")
+    return "Microphone access is off. Allow Warbler in System Settings or choose computer audio only.";
+  return "";
+}
 type Bridge = { postMessage: (msg: Record<string, unknown>) => void };
 type EventData = {
+  micAccess?: string;
   update?: UpdateInfo;
   connections?: Connections;
   selected?: string;
@@ -109,6 +118,16 @@ export default function Warbler({ native = false }: { native?: boolean }) {
     catalog: [],
     mac: false,
   });
+  const [tried, setTried] = useState(() => {
+    try {
+      return native && localStorage.getItem("warbler.practiced") === "yes";
+    } catch {
+      return false;
+    }
+  });
+  const [practice, setPractice] = useState(false);
+  const [micAccess, setAccess] = useState("");
+  const micIssue = prefsIssue(micAccess);
   const [speech, setSpeech] = useState("");
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [hasThread, setThreadAvailable] = useState(false);
@@ -298,6 +317,7 @@ export default function Warbler({ native = false }: { native?: boolean }) {
   useEffect(() => {
     const onNative = (event: Event) => {
       const d = (event as CustomEvent<EventData>).detail;
+      if (d.micAccess) setAccess(d.micAccess);
       if (d.update) setUpdateInfo(d.update);
       if (d.connections) {
         setInfo(d.connections);
@@ -445,15 +465,37 @@ export default function Warbler({ native = false }: { native?: boolean }) {
   function download(text: string) {
     downloadFile(new Blob([text], { type: "text/markdown" }), "warbler.md");
   }
+  function grabMinute() {
+    setPractice(true);
+    setTried(true);
+    try {
+      localStorage.setItem("warbler.practiced", "yes");
+    } catch {}
+    animate("hello", 700);
+  }
+  const found = [
+    hasThread ? "T3 Code" : "",
+    info.agents.includes("codex") ? "Codex" : "",
+    info.agents.includes("opencode") ? "OpenCode" : "",
+    models.length ? "Ollama" : "",
+  ].filter(Boolean);
   function mascot() {
     return (
       <Bird
         quiet={!motion && !busy && !sending}
         label={
-          ended || (native && !running) ? "Wake Warbler" : "Grab last minute"
+          view === "Practice"
+            ? "Grab sample minute"
+            : ended || (native && !running)
+              ? "Wake Warbler"
+              : "Grab last minute"
         }
         grab={() =>
-          ended || (native && !running) ? animate("hello", 700) : capture(1)
+          view === "Practice"
+            ? grabMinute()
+            : ended || (native && !running)
+              ? animate("hello", 700)
+              : capture(1)
         }
       />
     );
@@ -488,7 +530,7 @@ export default function Warbler({ native = false }: { native?: boolean }) {
             read further back. This sample uses scripted replies and leaves your
             mic off.
           </div>
-          <a href="https://rightfast.studio/work/warbler">About Warbler →</a>
+          <a href="https://www.rightfast.studio/warbler">About Warbler →</a>
         </aside>
       )}
       <section className="wb-panel" aria-label="Meeting">
@@ -557,8 +599,15 @@ export default function Warbler({ native = false }: { native?: boolean }) {
             </div>
           )}
         </header>
-        {!ready && view === "Connections" ? (
+        {!ready && view === "Practice" ? (
+          <Practice
+            captured={practice}
+            grabMinute={grabMinute}
+            leave={() => setView("")}
+          />
+        ) : !ready && view === "Connections" ? (
           <Connect
+            found={found}
             info={info}
             post={(msg) => host()?.postMessage(msg)}
             close={() => setView("")}
@@ -607,6 +656,38 @@ export default function Warbler({ native = false }: { native?: boolean }) {
               />
             )}
             <h2>Before you listen</h2>
+            <div className={tried ? undefined : "wb-tour"}>
+              {!tried && (
+                <p>
+                  Tap the bird during a call for two questions about the last
+                  minute.
+                </p>
+              )}
+              <button
+                disabled={starting}
+                onClick={() => {
+                  agree(false);
+                  setPractice(false);
+                  setView("Practice");
+                }}
+              >
+                Try a sample call
+              </button>
+            </div>
+            {prefs.input !== "call" && micIssue && (
+              <p role="alert">
+                {micIssue}{" "}
+                <button
+                  disabled={starting}
+                  onClick={() => {
+                    agree(false);
+                    setView("Settings");
+                  }}
+                >
+                  Choose audio
+                </button>
+              </p>
+            )}
             {info.keys.some((k) => k !== "claude") && (
               <label className="wb-choice">
                 Transcription
@@ -644,6 +725,7 @@ export default function Warbler({ native = false }: { native?: boolean }) {
                 : prefs.input === "call"
                   ? "Warbler hears all computer audio. Your mic stays off."
                   : "Warbler hears your mic and all computer audio."}{" "}
+              {!speech && "Whisper runs locally. "}
               {prefs.save ? "Text saves on this device." : "Saving is off."}
               {doubleCheck &&
                 " Warbler keeps up to five minutes of audio in memory to double-check clips. Ending the call clears it."}
@@ -677,15 +759,7 @@ export default function Warbler({ native = false }: { native?: boolean }) {
                       : "Warbler picks two questions from the words in your clip."}
                 </small>
               </label>
-            ) : (
-              <div className="wb-local">
-                <strong>On this device</strong>
-                <p>
-                  Click the bird for two questions about the last minute. Check
-                  names and numbers before sharing.
-                </p>
-              </div>
-            )}
+            ) : null}
             <button
               onClick={() =>
                 copy(
@@ -705,7 +779,7 @@ export default function Warbler({ native = false }: { native?: boolean }) {
                 )
               }
             >
-              Copy a message to ask permission
+              Copy a permission request
             </button>
             <label>
               <input
@@ -1084,7 +1158,7 @@ export default function Warbler({ native = false }: { native?: boolean }) {
         {!native && (
           <small className="wb-demo">
             Sample call · Mic off · Scripted replies ·{" "}
-            <a href="https://rightfast.studio/work/warbler">About</a>
+            <a href="https://www.rightfast.studio/warbler">About</a>
           </small>
         )}
         {!native && previous && !ended && (

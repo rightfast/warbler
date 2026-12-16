@@ -604,8 +604,8 @@
   display: none;
 }
 .native .wb-setup {
-  padding: 21px 23px;
-  gap: 13px;
+  padding: 16px 21px;
+  gap: 10px;
 }
 .native .wb-setup h2 {
   font-size: 25px;
@@ -625,9 +625,7 @@
   margin: 0;
   flex-shrink: 0;
 }
-.native .wb-setup label:first-of-type {
-  padding-top: 13px;
-}
+
 .native .wb-setup button:not(.wb-go) {
   text-align: left;
   text-underline-offset: 4px;
@@ -645,7 +643,7 @@
 .native .wb-panel .wb-controls {
   top: 76px;
 }
-.native .wb-panel [role="status"] {
+.native .wb-panel [role="status"]:not(.wb-update span) {
   background: #fff1bf;
   position: sticky;
   bottom: 0;
@@ -691,18 +689,28 @@
   cursor: pointer;
 }
 
-.native .wb-local {
-  padding: 14px 0;
+.native .wb-tour {
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #e6f1e8;
 }
-.native .wb-local strong {
+.native .wb-tour p,
+.native .wb-setup > p {
+  font-size: 15px;
+  line-height: 1.4;
+}
+.native .wb-practice small {
+  font-size: 13px;
+  color: #405952;
+}
+.native .wb-practice p strong {
   display: block;
-  margin-bottom: 5px;
-}
-.native .wb-local + button + label {
-  border: 0;
-  padding: 0;
+  font-size: 14px;
 }
 
+.native .wb-setup > button.wb-go {
+  margin: 0;
+}
 .native .wb-thread summary {
   font-weight: 700;
 }
@@ -876,6 +884,13 @@
   font-size: 14px;
   margin-block: 12px;
 }
-.wb-update h3 {margin: 0;}
-.wb-update button {text-decoration: underline; text-underline-offset: 3px;}
-.wb-update span:empty {display:none;}
+.wb-update h3 {
+  margin: 0;
+}
+.wb-update button {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.wb-update span:empty {
+  display: none;
+}

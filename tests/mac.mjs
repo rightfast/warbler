@@ -90,6 +90,13 @@ try {
   });
   const click = (name) =>
     page.getByRole("button", { name, exact: true }).click();
+  await click("Try a sample call");
+  await click("Grab sample minute");
+  await page.getByText("Who did we count each time?").waitFor();
+  await click("Back to setup");
+  assert(
+    await page.getByRole("button", { name: "Start listening" }).isDisabled(),
+  );
   await click("Settings");
   await page.getByLabel("Listen to").selectOption("mic");
   await page

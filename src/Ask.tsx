@@ -18,10 +18,12 @@ export const services: Record<string, string> = {
   claude: "Anthropic",
 };
 export function Connect({
+  found,
   info,
   post,
   close,
 }: {
+  found: string[];
   info: Connections;
   post: Post;
   close: () => void;
@@ -33,8 +35,14 @@ export function Connect({
       <button onClick={close}>← Back to setup</button>
       <h2>Connections</h2>
       <p>
-        Whisper and local questions work offline. Connect an account to ask
-        about a clip.
+        Whisper and local questions work offline. No account needed.
+        {found.length > 0 && (
+          <>
+            {" "}
+            Found {found.join(", ")}. Choose where to send a clip after you grab
+            it.
+          </>
+        )}
       </p>
       <p>
         {info.persistent

@@ -267,7 +267,9 @@ let models = [];
 let inputs = new Set();
 function listInputs() {
   if (mac) {
-    send({ systemInputs: true });
+    const access =
+      require("electron").systemPreferences.getMediaAccessStatus("microphone");
+    send({ systemInputs: true, micAccess: access });
     return;
   }
   execFile(
@@ -276,6 +278,7 @@ function listInputs() {
     { timeout: 2500, env: { ...process.env, OPENAI_API_KEY: "" } },
     (error, stdout) => {
       let microphones = [];
+      let checked = false;
       try {
         if (!error)
           microphones = JSON.parse(stdout)
@@ -288,9 +291,17 @@ function listInputs() {
                   s.monitor_of_sink === 4294967295),
             )
             .map((s) => ({ id: s.name, label: s.description || s.name }));
+        checked = !error;
       } catch {}
       inputs = new Set(microphones.map((m) => m.id));
-      send({ microphones });
+      send({
+        microphones,
+        micAccess: !checked
+          ? "unknown"
+          : microphones.length
+            ? "available"
+            : "missing",
+      });
     },
   );
 }
