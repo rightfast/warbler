@@ -6,7 +6,7 @@ Someone says the signup rate doubled. You’re still thinking about who counted 
 
 Tap the bird. Warbler pulls up the last minute of your call and gives you two questions you can ask while everyone’s still there.
 
-**[Try the sample call](https://rightfast.studio/play/warbler)** · [How it works](https://rightfast.studio/work/warbler) · [Release history](https://github.com/rightfast/warbler/releases)
+**[Linux x64 preview](https://github.com/rightfast/warbler/releases/tag/v0.4.1)** · [Try the sample call](https://rightfast.studio/play/warbler) · [How it works](https://rightfast.studio/work/warbler) · [Release history](https://github.com/rightfast/warbler/releases)
 
 The sample uses a scripted conversation. Your microphone stays off.
 
@@ -36,7 +36,9 @@ The two suggested questions come from simple rules. They can’t verify a claim.
 
 ## Build the preview
 
-Public installers are pending. Build on Apple Silicon with macOS 14.2+ and Xcode command line tools, or x64 Linux with a C++ compiler, PulseAudio utilities and a graphical session. Install Node 24+, Bun 1.4.5, CMake, curl, shasum and Git. Linux speech rehearsals also need espeak-ng and ffmpeg.
+For Linux, [download the archive and follow the installation steps](https://github.com/rightfast/warbler/releases/tag/v0.4.1). The Mac download is pending notarization.
+
+To build from source, start on Apple Silicon with macOS 14.2+ and Xcode command line tools, or x64 Linux with a C++ compiler, PulseAudio utilities and a graphical session. Install Node 24+, Bun 1.4.5, CMake, curl, shasum and Git. Linux speech rehearsals also need espeak-ng and ffmpeg.
 
 ```sh
 git clone https://github.com/rightfast/warbler.git
