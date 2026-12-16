@@ -6,7 +6,7 @@ Someone says the signup rate doubled. You’re still thinking about who counted 
 
 Tap the bird. Warbler pulls up the last minute of your call and gives you two questions you can ask while everyone’s still there.
 
-**[Mac and Linux downloads](https://github.com/rightfast/warbler/releases/latest)** · [Try the sample call](https://rightfast.studio/play/warbler) · [How it works](https://rightfast.studio/work/warbler) · [Release history](https://github.com/rightfast/warbler/releases)
+**[Mac and Linux downloads](https://github.com/rightfast/warbler/releases/latest)** · [Try the sample call](https://rightfast.studio/play/warbler) · [First-call guide](docs/first-call.md) · [How it works](https://rightfast.studio/warbler) · [Release history](https://github.com/rightfast/warbler/releases)
 
 The sample uses a scripted conversation. Your microphone stays off.
 

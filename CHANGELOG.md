@@ -1,5 +1,9 @@
 # Warbler releases
 
+## 0.8.1
+
+Each line of speech now starts below the time and speaker. Pin a question to keep it handy or copy it with the adjacent button. A checkmark confirms the copy.
+
 ## 0.8.0
 
 Grab a minute and read the questions right where the transcript was. Press Escape to return to your place. If the conversation has moved on, Back to live shows how many lines you missed.

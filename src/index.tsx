@@ -1,3 +1,4 @@
+import { QuestionActions } from "./QuestionActions";
 import { Practice } from "./Practice";
 import { Updates, type UpdateInfo } from "./Updates";
 import { Ask, Connect, services, type Connections } from "./Ask";
@@ -559,8 +560,10 @@ export default function Warbler({ native = false }: { native?: boolean }) {
       await copyText(text);
       if (url) host()?.postMessage({ action: "source", url });
       tell(url ? "Copied. Paste into the chat to review." : "Copied.");
+      return true;
     } catch {
       tell("Select the text and copy it manually.");
+      return false;
     }
   }
   function download(text: string) {
@@ -635,16 +638,12 @@ export default function Warbler({ native = false }: { native?: boolean }) {
         />
         <span>{q}</span>
       </label>
-      <button
-        aria-label={"Pin question " + (i + 1)}
-        aria-pressed={current.pinned.includes(i)}
-        onClick={() => toggle("pinned", i)}
-      >
-        {current.pinned.includes(i) ? "★" : "☆"}
-      </button>
-      <button aria-label={"Copy question " + (i + 1)} onClick={() => copy(q)}>
-        ⧉
-      </button>
+      <QuestionActions
+        number={i + 1}
+        pinned={current.pinned.includes(i)}
+        pin={() => toggle("pinned", i)}
+        copy={() => copy(q)}
+      />
     </div>
   ));
   return (
@@ -1090,10 +1089,8 @@ export default function Warbler({ native = false }: { native?: boolean }) {
                   }}
                 >
                   <time>{clock(l.t)}</time>
-                  <span>
-                    <b>{l.who}</b>
-                    {l.text}
-                  </span>
+                  <b>{l.who}</b>
+                  <span>{l.text}</span>
                 </button>
               ))}
             </div>
