@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import "./icon.mjs";
+import { homedir } from "node:os";
 import { packager } from "@electron/packager";
 import { createRequire } from "node:module";
 import { join, resolve, dirname } from "node:path";
@@ -77,11 +78,27 @@ if (mac) {
     dirname(createRequire(import.meta.url).resolve("audiotee")),
     "../bin/audiotee",
   );
-  resources.push(tee);
+  // Remove upstream debug paths from a private copy before signing.
+  const helper = resolve("dist/audiotee");
+  copyFileSync(tee, helper);
+  chmodSync(helper, 0o755);
+  execFileSync("strip", ["-S", helper]);
+  execFileSync("codesign", ["--force", "--sign", "-", helper]);
+  execFileSync(helper, ["--help"], { timeout: 10000 });
+  resources.push(helper);
 }
 for (const file of resources)
   if (!existsSync(file))
     throw Error("Missing " + file + " — run bash desktop/prepare.sh");
+for (const binary of ["warbler-listener", "whisper-cli"]) {
+  const content = readFileSync(join(local, "build/bin", binary));
+  if (
+    [homedir(), local].some(
+      (path) => path.length > 1 && content.includes(path + "/"),
+    )
+  )
+    throw Error("Local path in " + binary + " — rerun bash desktop/prepare.sh");
+}
 const paths = await packager({
   dir,
   name: "Warbler",

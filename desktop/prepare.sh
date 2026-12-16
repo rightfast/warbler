@@ -18,5 +18,7 @@ cat >> whisper.cpp-1.8.3/CMakeLists.txt <<'EOF'
 add_executable(warbler-listener listener.cpp)
 target_link_libraries(warbler-listener PRIVATE whisper)
 EOF
-cmake -S whisper.cpp-1.8.3 -B build -DBUILD_SHARED_LIBS=OFF -DGGML_NATIVE=OFF -DGGML_METAL_EMBED_LIBRARY=ON -DWHISPER_BUILD_TESTS=OFF -DCMAKE_BUILD_TYPE=Release
+# Keep developer home directories out of diagnostic strings in distributed binaries.
+prefix="-ffile-prefix-map=$(pwd -P)=."
+cmake -S whisper.cpp-1.8.3 -B build "-DCMAKE_C_FLAGS=\"$prefix\"" "-DCMAKE_CXX_FLAGS=\"$prefix\"" -DBUILD_SHARED_LIBS=OFF -DGGML_NATIVE=OFF -DGGML_METAL_EMBED_LIBRARY=ON -DWHISPER_BUILD_TESTS=OFF -DCMAKE_BUILD_TYPE=Release
 cmake --build build --target whisper-cli warbler-listener -j 4
