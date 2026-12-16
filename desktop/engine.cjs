@@ -108,11 +108,44 @@ async function ask(text) {
   return unpack(await res.json());
 }
 // Mono 16 kHz PCM. Prefer a pause after 1.5s, cap uninterrupted turns at 5s.
-function chunkBytes(pcm) {
+// One scratch buffer per input. Only completed phrases enter the async queue.
+function captureBuffer() {
+  const scratch = Buffer.alloc(160000);
+  let used = 0;
+  function take(size) {
+    const phrase = Buffer.from(scratch.subarray(0, size));
+    scratch.copyWithin(0, size, used);
+    scratch.fill(0, used - size, used);
+    used -= size;
+    return phrase;
+  }
+  return {
+    push(packet, emit) {
+      let offset = 0;
+      while (offset < packet.length) {
+        const previous = used;
+        const count = packet.copy(scratch, used, offset);
+        used += count;
+        offset += count;
+        let size = chunkBytes(scratch.subarray(0, used), previous);
+        while (size) {
+          const ageBytes = used + packet.length - offset;
+          if (emit(take(size), ageBytes) === false) return;
+          size = chunkBytes(scratch.subarray(0, used));
+        }
+      }
+    },
+    drain() {
+      return take(used);
+    },
+  };
+}
+function chunkBytes(pcm, previous = 0) {
   const frame = 3200;
   const end = Math.min(pcm.length, 160000);
   if (end < 48000) return 0;
-  for (let i = 48000; i <= end; i += frame) {
+  const first = Math.max(48000, (Math.floor(previous / frame) + 1) * frame);
+  for (let i = first; i <= end; i += frame) {
     let quiet = true;
     for (let j = i - 3 * frame; j < i; j += 2) {
       if (Math.abs(pcm.readInt16LE(j)) >= 250) {
@@ -193,6 +226,7 @@ async function askLocal(model, text) {
 }
 module.exports = {
   chunkBytes,
+  captureBuffer,
   localModels,
   askLocal,
   transcribe,

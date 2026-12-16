@@ -11,7 +11,7 @@ const {
 const { spawn, execFile } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
-const { ask, localModels, askLocal, chunkBytes } = require("./engine.cjs");
+const { ask, localModels, askLocal, captureBuffer } = require("./engine.cjs");
 const { reviewBuffer } = require("./recheck.cjs");
 const { listener } = require("./listener.cjs");
 const { askThread, executable, listThreads } = require("./t3.cjs");
@@ -95,7 +95,8 @@ function stop(error) {
   globalShortcut.unregisterAll();
   send({ stopMic: true });
   for (const child of s.children) child.kill();
-  for (const who of Object.keys(s.buffers)) flush(s, who, true);
+  for (const who of Object.keys(s.buffers))
+    flush(s, who, s.buffers[who].drain());
   s.jobs.finally(() => {
     s.listener.close();
     if (session === s) {
@@ -104,23 +105,18 @@ function stop(error) {
     }
   });
 }
-function flush(s, who, final = false, limit = 160000) {
-  const data = s.buffers[who];
-  if (!data || data.length < 2) return;
-  const size = final ? data.length : Math.min(data.length, limit);
-  const pcm = data.subarray(0, size);
-  s.buffers[who] = data.subarray(size);
-  if (size < 3200) return;
+function flush(s, who, pcm, ageBytes = pcm.length) {
+  if (pcm.length < 3200) return;
   const t = Math.max(
     0,
-    Math.round((Date.now() - s.start) / 1000 - data.length / 32000),
+    Math.round((Date.now() - s.start) / 1000 - ageBytes / 32000),
   );
   if (s.queued >= 8) {
     if (!s.closed)
       stop("The computer couldn’t keep up. Transcription stopped.");
     return;
   }
-  const captured = Date.now() - Math.ceil(data.length / 32);
+  const captured = Date.now() - Math.ceil(ageBytes / 32);
   s.queued++;
   s.jobs = s.jobs
     .then(async () => {
@@ -148,12 +144,11 @@ function feed(s, who, data) {
       peak = Math.max(peak, Math.abs(data.readInt16LE(i)));
     send({ meter: { who, peak } });
   }
-  s.buffers[who] = Buffer.concat([s.buffers[who] ?? Buffer.alloc(0), data]);
-  while (!s.closed) {
-    const size = chunkBytes(s.buffers[who]);
-    if (!size) break;
-    flush(s, who, false, size);
-  }
+  const buffer = (s.buffers[who] ??= captureBuffer());
+  buffer.push(data, (pcm, ageBytes) => {
+    flush(s, who, pcm, ageBytes);
+    return !s.closed;
+  });
 }
 function source(s, who, cmd, args) {
   const child = spawn(cmd, args, {
@@ -367,7 +362,8 @@ ipcMain.on("command", async (e, msg) => {
     case "flush": {
       const s = session;
       if (s && !s.closed) {
-        for (const who of Object.keys(s.buffers)) flush(s, who, true);
+        for (const who of Object.keys(s.buffers))
+          flush(s, who, s.buffers[who].drain());
         s.jobs.then(() => {
           if (session === s && !s.closed) send({ flushed: true });
         });
