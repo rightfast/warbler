@@ -100,12 +100,16 @@ try {
   await page.getByText("Before you listen").waitFor();
   const height = await page.evaluate(() => innerHeight);
   await verifySurface(height);
-  await click("Collapse panel");
-  await verifySurface(76);
-  await click("Expand panel");
-  await verifySurface(height);
+  for (let i = 0; i < (plugin ? 10 : 1); i++) {
+    await click("Collapse panel");
+    await verifySurface(76);
+    await click("Expand panel");
+    await verifySurface(height);
+  }
   assert.equal(await page.getByText("Research with OpenAI").count(), 0);
-  await click("Connections");
+  await click("Settings");
+  await click("Assistants");
+  await page.getByText("API keys", { exact: true }).click();
   await page.getByLabel("API key", { exact: true }).fill("fixture-only");
   await click("Save key");
   await page.getByRole("button", { name: "Remove key" }).waitFor();
@@ -117,7 +121,9 @@ try {
   assert.equal(await consent.isChecked(), false);
   await page.getByText(/OpenAI receives audio/).waitFor();
   await speech.selectOption("");
-  await click("Connections");
+  await click("Settings");
+  await click("Assistants");
+  await page.getByText("API keys", { exact: true }).click();
   await click("Remove key");
   await page
     .getByRole("button", { name: "Remove key" })
@@ -131,6 +137,7 @@ try {
     await page.getByRole("button", { name: "Start listening" }).isDisabled(),
   );
   await click("Settings");
+  await click("Storage & updates");
   const automatic = page.getByLabel(
     "Check GitHub and download updates automatically",
   );
@@ -143,6 +150,7 @@ try {
   await page.waitForFunction(
     () => document.querySelector(".wb-update input").checked,
   );
+  await click("Audio");
   await page.getByLabel("Double-check clips").check();
   const mic = page.getByRole("combobox", { name: "Microphone", exact: true });
   await mic.selectOption("fixture-mic");
@@ -163,7 +171,7 @@ try {
       ["--user-data-dir=" + temp, "--clip=1"],
       { env: { ...process.env, OPENAI_API_KEY: "" }, timeout: 6000 },
     );
-  } else await click("1 min");
+  } else await click("Grab 1 min");
   await page
     .getByText("Clip checked on this device.")
     .waitFor({ timeout: 90000 });
@@ -171,6 +179,7 @@ try {
   await page.getByText("Clipped transcript").click();
   assert.ok((await page.locator("article details p").count()) >= 2);
 
+  await click("Ask about this clip");
   await page.getByText("Copy & open ChatGPT web", { exact: true }).waitFor();
   await page.getByLabel("Destination").selectOption("thread");
   await app.evaluate(({ dialog }) => {
@@ -185,9 +194,62 @@ try {
   await page.locator(".wb-review summary").click();
   await page.getByLabel("Review the excerpt").fill("Only these words");
   await click("Send excerpt to T3");
+  await click("Back to call");
+  await page.getByRole("button", { name: "View reply" }).waitFor();
+  assert.equal(await page.locator("article").count(), 0);
+  await click("View reply");
   await page.getByText("Fixture response", { exact: false }).waitFor();
+  assert.ok(
+    await page
+      .getByRole("button", { name: "Ask again" })
+      .evaluate((n) => n.getBoundingClientRect().bottom <= innerHeight),
+  );
+  assert.equal(
+    await page
+      .getByRole("button", { name: "Pin question 1", exact: true })
+      .count(),
+    0,
+  );
   await click("Pin question 3");
-  await click("1 min");
+  await page.keyboard.press("Escape");
+  await page.locator(".wb-scroll").waitFor();
+  const inject = async (start, count) =>
+    page.evaluate(
+      ([start, count]) => {
+        for (let i = start; i < start + count; i++)
+          window.dispatchEvent(
+            new CustomEvent("warbler", {
+              detail: {
+                line: {
+                  t: 1,
+                  id: "sim" + i,
+                  who: "Call",
+                  text: "Test line " + i,
+                },
+              },
+            }),
+          );
+      },
+      [start, count],
+    );
+  await inject(0, 18);
+  const live = page.locator(".wb-scroll");
+  await page.getByText("Test line 17", { exact: false }).first().waitFor();
+  await live.evaluate((n) => {
+    n.focus();
+    n.scrollTop = 48;
+  });
+  await page.getByText("Back to live", { exact: true }).waitFor();
+  await inject(18, 6);
+  await page.getByText("Back to live · 6").waitFor();
+  assert.equal(await live.evaluate((n) => n.scrollTop), 48);
+  await click("Back to live · 6");
+  assert.ok(
+    await live.evaluate(
+      (n) => n.scrollHeight - n.scrollTop - n.clientHeight < 2,
+    ),
+  );
+  await click("Grab 1 min");
   await click("Use live text now");
   await page.getByText("Used the live transcript.").waitFor();
   const folder = join(temp, "Meetings");
@@ -228,6 +290,7 @@ try {
   await page.getByLabel("Listen to").selectOption("call");
   await page.getByLabel("Speech recognition").selectOption("precise");
   assert.equal(await mic.count(), 0);
+  await click("Storage & updates");
   await page.getByLabel("Save text during and after calls").uncheck();
   await click("Done");
   await page.locator("input[type=checkbox]").last().check();
@@ -251,6 +314,11 @@ try {
     "Linux panel passed · two fixture channels, local transcription, clip, saved record",
   );
 } finally {
+  await app
+    .evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows().forEach((w) => w.destroy()),
+    )
+    .catch(() => {});
   await app.close();
   rmSync(temp, { recursive: true, force: true });
 }

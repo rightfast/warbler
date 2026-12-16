@@ -173,6 +173,44 @@ export default function Warbler({ native = false }: { native?: boolean }) {
     stick = useRef(true);
   const timer = useRef<number | undefined>(undefined);
   const current = clips[active];
+  const [sheet, showSheet] = useState(false);
+  const [asking, compose] = useState(false);
+  const [pausedAt, pauseAt] = useState<number>();
+  const [unread, mark] = useState<string>();
+  const [showRecord, showText] = useState(false);
+  const panel = useRef<HTMLElement>(null);
+  const lastFocus = useRef<HTMLElement | null>(null);
+  function openClip(index: number, fresh = false) {
+    if (
+      !sheet &&
+      document.activeElement instanceof HTMLElement &&
+      document.activeElement !== document.body
+    )
+      lastFocus.current = document.activeElement;
+    choose(index);
+    compose(false);
+    showSheet(true);
+    if (clips[index]?.id === unread && !fresh) mark(undefined);
+  }
+  function back() {
+    if (asking) {
+      compose(false);
+      return;
+    }
+    showSheet(false);
+    requestAnimationFrame(() => {
+      const n = lastFocus.current;
+      n?.focus({ preventScroll: true });
+      if (!n?.matches(":focus"))
+        transcript.current?.focus({ preventScroll: true });
+    });
+  }
+  function follow() {
+    const n = transcript.current;
+    if (n) n.scrollTop = n.scrollHeight;
+    stick.current = true;
+    pauseAt(undefined);
+  }
   const inClip = useMemo(
     () => new Set(current?.lines.map((l) => l.id ?? l)),
     [current?.lines],
@@ -189,6 +227,19 @@ export default function Warbler({ native = false }: { native?: boolean }) {
     !!reviewing ||
     !!waiting ||
     (!!clips[0] && !clips[0].finding && !clips[0].failed);
+  const [away, fly] = useState(false);
+  const working = native && (busy || sending);
+  useEffect(() => {
+    if (!working) {
+      fly(false);
+      return;
+    }
+    const id = setTimeout(() => {
+      fly(true);
+      animate("launch", 650);
+    }, 250);
+    return () => clearTimeout(id);
+  }, [working]);
   function animate(state: string, ms: number) {
     clearTimeout(timer.current);
     pose(state);
@@ -210,8 +261,46 @@ export default function Warbler({ native = false }: { native?: boolean }) {
   }, [time]);
   useEffect(() => {
     const node = transcript.current;
-    if (node && !custom && stick.current) node.scrollTop = node.scrollHeight;
-  }, [lines, custom]);
+    if (node && !custom && !sheet && !compact && stick.current)
+      node.scrollTop = node.scrollHeight;
+  }, [lines, custom, sheet, compact]);
+  useEffect(() => {
+    const node = transcript.current;
+    if (!node || !native || !running || sheet || compact || custom) return;
+    let width = node.clientWidth;
+    let top = node.scrollTop;
+    let anchor: Element | undefined;
+    let offset = 0;
+    const remember = () => {
+      if (!node.clientHeight) return;
+      top = node.scrollTop;
+      if (stick.current) return;
+      const y = node.getBoundingClientRect().top;
+      anchor =
+        document
+          .elementFromPoint(node.getBoundingClientRect().left + 20, y + 2)
+          ?.closest("button") ?? undefined;
+      offset = (anchor?.getBoundingClientRect().top ?? y) - y;
+    };
+    remember();
+    const observer = new ResizeObserver(() => {
+      if (!node.clientHeight) return;
+      if (stick.current) node.scrollTop = node.scrollHeight;
+      else if (width !== node.clientWidth && anchor?.isConnected)
+        node.scrollTop =
+          top +
+          anchor.getBoundingClientRect().top -
+          node.getBoundingClientRect().top -
+          offset;
+      width = node.clientWidth;
+    });
+    node.addEventListener("scroll", remember);
+    observer.observe(node);
+    return () => {
+      node.removeEventListener("scroll", remember);
+      observer.disconnect();
+    };
+  }, [native, running, sheet, compact, custom]);
   function receive(result: Finding | undefined, error?: string) {
     setClips((all) =>
       all.map((c, i) => (i ? c : { ...c, finding: result, failed: error })),
@@ -228,13 +317,16 @@ export default function Warbler({ native = false }: { native?: boolean }) {
   function capture(minutes: number, at?: number) {
     if (ended || starting || (busy && at === undefined)) return;
     if (native && minutes > 0 && at === undefined) {
+      if (!sheet) lastFocus.current = document.activeElement as HTMLElement;
       wait({ minutes, at: time });
-      animate("launch", 950);
+      animate(native ? "hello" : "launch", native ? 250 : 950);
       tell("Catching the last words…");
       host()?.postMessage({ action: "flush" });
       return;
     }
     if (minutes === 0) {
+      showSheet(false);
+      compose(false);
       pick(!custom);
       span([]);
       tell("");
@@ -250,7 +342,8 @@ export default function Warbler({ native = false }: { native?: boolean }) {
             )
           : grab(lines, Math.max(0, (at ?? time) - minutes * 60), at ?? time);
       if (native) clip.id = crypto.randomUUID();
-      if (at === undefined) animate("launch", 950);
+      if (at === undefined)
+        animate(native ? "hello" : "launch", native ? 250 : 950);
       if (doubleCheck) {
         review(clip);
         pick(false);
@@ -269,7 +362,9 @@ export default function Warbler({ native = false }: { native?: boolean }) {
   function submitClip(clip: Clip, message = "") {
     review(undefined);
     setClips((all) => [clip, ...all]);
-    choose(0);
+    if (native) {
+      openClip(0, true);
+    } else choose(0);
     tell(message);
     pick(false);
     span([]);
@@ -287,8 +382,7 @@ export default function Warbler({ native = false }: { native?: boolean }) {
       setClips((all) =>
         all.map((c) => (c.id === clip.id ? { ...c, finding } : c)),
       );
-      clearTimeout(timer.current);
-      timer.current = window.setTimeout(() => animate("landing", 1350), 850);
+      animate("hello", 350);
     } else setTimeout(() => receive(rehearsal(clip)), 1450);
   }
   function finish() {
@@ -343,13 +437,11 @@ export default function Warbler({ native = false }: { native?: boolean }) {
       if (d.t3) setThreadAvailable(true);
       if (d.reply) {
         const { requestId, finding } = d.reply;
+        const owner = clips.find((c) => c.threadRequest === requestId);
+        if (owner && (!sheet || compact || owner !== current)) mark(owner.id);
         setClips((all) => all.map((c) => attachReply(c, requestId, finding)));
         animate(finding ? "landing" : "", 1350);
-        tell(
-          finding
-            ? "Answer received."
-            : "No reply. Check the destination before retrying.",
-        );
+        tell(finding ? "Answer received." : "");
       }
       if (
         d.reviewed &&
@@ -389,6 +481,8 @@ export default function Warbler({ native = false }: { native?: boolean }) {
         readyNow(false);
         run(false);
         start(false);
+        showSheet(false);
+        compose(false);
         end(true);
         tell(d.error ?? "");
       }
@@ -406,6 +500,11 @@ export default function Warbler({ native = false }: { native?: boolean }) {
       }
     };
     const onKey = (e: KeyboardEvent) => {
+      if (native && e.key === "Escape" && sheet && !e.repeat) {
+        e.preventDefault();
+        back();
+        return;
+      }
       if (
         native ||
         e.repeat ||
@@ -501,21 +600,62 @@ export default function Warbler({ native = false }: { native?: boolean }) {
     );
   }
   useEffect(() => {
-    if (!native || !current) return;
-    const node = document.querySelector(
-      current.threadAnswer ? ".wb-latest" : ".wb-history",
-    );
-    node?.scrollIntoView({ block: "nearest" });
-  }, [native, current?.id, current?.threadAnswer]);
-  const ready = !native || running || ended;
+    if (!native) return;
+    panel.current?.scrollTo(0, 0);
+    if (sheet)
+      panel.current
+        ?.querySelector<HTMLButtonElement>(".wb-back")
+        ?.focus({ preventScroll: true });
+  }, [native, sheet, asking, active, view, ended]);
+  useEffect(() => {
+    if (
+      !native ||
+      !message ||
+      !/^(Copied\.|Answer received\.|Clip checked|Used the live|Key removed)/.test(
+        message,
+      )
+    )
+      return;
+    const id = setTimeout(() => tell(""), 2200);
+    return () => clearTimeout(id);
+  }, [message, native]);
+  const ready = !native || running || ended || (starting && sheet);
   const hasRange = range.length > 0;
+  const split = native ? (current?.replyStart ?? 0) : 0;
+  const questions = current?.finding?.questions.map((q, i) => (
+    <div key={i} className="wb-question">
+      <label>
+        <input
+          type="checkbox"
+          checked={current.asked.includes(i)}
+          onChange={() => toggle("asked", i)}
+        />
+        <span>{q}</span>
+      </label>
+      <button
+        aria-label={"Pin question " + (i + 1)}
+        aria-pressed={current.pinned.includes(i)}
+        onClick={() => toggle("pinned", i)}
+      >
+        {current.pinned.includes(i) ? "★" : "☆"}
+      </button>
+      <button aria-label={"Copy question " + (i + 1)} onClick={() => copy(q)}>
+        ⧉
+      </button>
+    </div>
+  ));
   return (
     <main
       id="main"
       className={
         "rf-warbler " +
         (native ? "native " + (compact ? "compact " : "") : "") +
-        (motion || (busy || sending ? "away" : running ? "listening" : ""))
+        (motion ||
+          ((native ? away : busy || sending)
+            ? "away"
+            : running
+              ? "listening"
+              : ""))
       }
     >
       {!native && (
@@ -533,7 +673,13 @@ export default function Warbler({ native = false }: { native?: boolean }) {
           <a href="https://www.rightfast.studio/warbler">About Warbler →</a>
         </aside>
       )}
-      <section className="wb-panel" aria-label="Meeting">
+      <section
+        ref={panel}
+        className={
+          "wb-panel" + (native && running && !sheet ? " wb-live-panel" : "")
+        }
+        aria-label="Meeting"
+      >
         <header>
           {mascot()}
           <h1>Warbler</h1>
@@ -575,7 +721,7 @@ export default function Warbler({ native = false }: { native?: boolean }) {
                   />
                 </svg>
               </button>
-              {running ? (
+              {running && compact ? (
                 <button
                   className="wb-stop"
                   aria-label="Stop recording"
@@ -587,7 +733,7 @@ export default function Warbler({ native = false }: { native?: boolean }) {
                 >
                   <span />
                 </button>
-              ) : (
+              ) : !running && !starting ? (
                 <button
                   aria-label="Close Warbler"
                   title="Close"
@@ -595,7 +741,11 @@ export default function Warbler({ native = false }: { native?: boolean }) {
                 >
                   ×
                 </button>
-              )}
+              ) : running ? (
+                <button className="wb-end" disabled={starting} onClick={finish}>
+                  End call
+                </button>
+              ) : null}
             </div>
           )}
         </header>
@@ -614,6 +764,7 @@ export default function Warbler({ native = false }: { native?: boolean }) {
           />
         ) : !ready && view ? (
           <Meetings
+            connections={() => setView("Connections")}
             updateInfo={updateInfo}
             post={(msg) => host()?.postMessage(msg)}
             prefs={prefs}
@@ -630,22 +781,34 @@ export default function Warbler({ native = false }: { native?: boolean }) {
             view={view}
           />
         ) : !ready ? (
-          <div className="wb-setup">
+          <div className="wb-setup wb-intro">
             <div className="wb-nav">
               <button disabled={starting} onClick={() => setView("Meetings")}>
                 Meetings
               </button>
               <button
+                aria-label="Settings"
+                title="Settings"
                 disabled={starting}
                 onClick={() => {
                   agree(false);
-                  setView("Connections");
+                  setView("Settings");
                 }}
               >
-                Connections
-              </button>
-              <button disabled={starting} onClick={() => setView("Settings")}>
-                Settings
+                <svg
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.8"
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                >
+                  <path d="M3 7h4m5 0h9M3 17h9m5 0h4" />
+                  <circle cx="9.5" cy="7" r="2.5" />
+                  <circle cx="14.5" cy="17" r="2.5" />
+                </svg>
               </button>
             </div>
             {!starting && updateInfo && (
@@ -658,10 +821,7 @@ export default function Warbler({ native = false }: { native?: boolean }) {
             <h2>Before you listen</h2>
             <div className={tried ? undefined : "wb-tour"}>
               {!tried && (
-                <p>
-                  Tap the bird during a call for two questions about the last
-                  minute.
-                </p>
+                <p>Tap the bird for two questions about the last minute.</p>
               )}
               <button
                 disabled={starting}
@@ -806,7 +966,21 @@ export default function Warbler({ native = false }: { native?: boolean }) {
           </div>
         ) : (
           <>
-            <div className="wb-tools">
+            {native && ended && !sheet && (
+              <div className="wb-summary">
+                <h2>Call ended</h2>
+                <span>
+                  {saved ||
+                    (prefs.save
+                      ? "Saving…"
+                      : "Saving is off. Copy the record before leaving.")}
+                </span>
+              </div>
+            )}
+            <div
+              className="wb-tools"
+              style={native && sheet ? { display: "none" } : undefined}
+            >
               {!native && !ended && (
                 <button disabled={time >= 425} onClick={() => run(!running)}>
                   {running
@@ -817,7 +991,7 @@ export default function Warbler({ native = false }: { native?: boolean }) {
                 </button>
               )}
               {native && running && <Levels input={prefs.input} />}
-              {!ended && (
+              {!native && !ended && (
                 <button
                   disabled={starting || (!native && busy)}
                   onClick={finish}
@@ -858,12 +1032,22 @@ export default function Warbler({ native = false }: { native?: boolean }) {
               )}
             </div>
             <div
+              style={
+                native && (sheet || (ended && !showRecord))
+                  ? { display: "none" }
+                  : undefined
+              }
               className="wb-scroll"
               ref={transcript}
               onScroll={(e) => {
                 const n = e.currentTarget;
+                if (!n.clientHeight) return;
                 stick.current =
                   n.scrollHeight - n.clientHeight - n.scrollTop < 35;
+                if (native)
+                  pauseAt((old) =>
+                    stick.current ? undefined : (old ?? lines.length),
+                  );
               }}
               tabIndex={0}
               aria-label="Transcript"
@@ -905,7 +1089,44 @@ export default function Warbler({ native = false }: { native?: boolean }) {
                 </button>
               ))}
             </div>
-            {!ended && (
+            {native && !sheet && (
+              <div className="wb-shelf">
+                {ended && (
+                  <button onClick={() => showText(!showRecord)}>
+                    {showRecord ? "Hide transcript" : "View transcript"}
+                  </button>
+                )}
+                {pausedAt !== undefined && running && !custom && (
+                  <button onClick={follow}>
+                    Back to live
+                    {lines.length > pausedAt
+                      ? " · " + (lines.length - pausedAt)
+                      : ""}
+                  </button>
+                )}
+                {current && (
+                  <button
+                    onClick={() =>
+                      openClip(
+                        Math.max(
+                          0,
+                          clips.findIndex((c) =>
+                            unread ? c.id === unread : !!c.threadRequest,
+                          ),
+                        ),
+                      )
+                    }
+                  >
+                    {unread
+                      ? "View reply"
+                      : sending
+                        ? "Waiting…"
+                        : "Clips (" + clips.length + ")"}
+                  </button>
+                )}
+              </div>
+            )}
+            {!ended && (!sheet || reviewing || custom) && (
               <div className="wb-controls" ref={actions}>
                 {reviewing ? (
                   <button
@@ -932,10 +1153,11 @@ export default function Warbler({ native = false }: { native?: boolean }) {
                     {[1, 2, 5].map((n) => (
                       <button
                         key={n}
-                        className="wb-go"
+                        className={native && n !== 1 ? "wb-alt" : "wb-go"}
                         disabled={busy}
                         onClick={() => capture(n)}
                       >
+                        {native && n === 1 ? "Grab " : ""}
                         {n} min
                       </button>
                     ))}
@@ -968,7 +1190,7 @@ export default function Warbler({ native = false }: { native?: boolean }) {
                 Choose the first and last lines, or grab a single line.
               </small>
             )}
-            {native && running && prefs.shortcuts && (
+            {native && running && !sheet && prefs.shortcuts && (
               <small>
                 {navigator.platform.includes("Mac")
                   ? "Ctrl + Option"
@@ -977,25 +1199,41 @@ export default function Warbler({ native = false }: { native?: boolean }) {
                 {cloud ? "OpenAI" : model ? "Ollama" : "Local questions"}
               </small>
             )}
-            {pins.length > 0 && (
-              <details className="wb-pins">
+            {pins.length > 0 && (!native || (ended && !sheet)) && (
+              <details className="wb-pins" open={native || undefined}>
                 <summary>Pinned ({pins.length})</summary>
                 {pins.map(({ index, i, text }) => (
                   <div key={index + "-" + i}>
-                    <button onClick={() => choose(index)}>
+                    <button
+                      onClick={() => (native ? openClip(index) : choose(index))}
+                    >
                       {clock(clips[index].to)} · {text}
                     </button>
                   </div>
                 ))}
               </details>
             )}
-            {current && (
-              <article>
+            {current && (!native || sheet) && (
+              <article key={current.id}>
+                {native && (
+                  <button className="wb-back" onClick={back}>
+                    <span aria-hidden="true">←</span>{" "}
+                    {asking
+                      ? "Back to clip"
+                      : ended
+                        ? "Call record"
+                        : "Back to call"}
+                  </button>
+                )}
                 <div className="wb-history">
                   <select
                     aria-label="Clip history"
                     value={active}
                     onChange={(e) => {
+                      if (native) {
+                        openClip(Number(e.target.value));
+                        return;
+                      }
                       choose(Number(e.target.value));
                       requestAnimationFrame(() =>
                         transcript.current
@@ -1016,141 +1254,193 @@ export default function Warbler({ native = false }: { native?: boolean }) {
                     </button>
                   )}
                 </div>
-                {native && (
-                  <Ask
-                    key={current.id}
-                    draftText={drafts[current.id!]}
-                    edit={(text) =>
-                      setDrafts((old) => ({ ...old, [current.id!]: text }))
+                {native && unread && unread !== current.id && (
+                  <button
+                    className="wb-unread"
+                    onClick={() =>
+                      openClip(clips.findIndex((c) => c.id === unread))
                     }
-                    clip={current}
-                    info={info}
-                    models={models}
-                    running={running}
-                    t3={hasThread}
-                    threads={threads}
-                    project={project}
-                    thread={thread}
-                    select={setThread}
-                    choosing={choosing}
-                    choose={() => {
-                      setChoosing(true);
-                      host()?.postMessage({ action: "project" });
-                    }}
-                    post={(msg) => host()?.postMessage(msg)}
-                    sending={sending || busy}
-                    copy={copy}
-                    paste={(answer) =>
-                      setClips((all) =>
-                        all.map((c) =>
-                          c.id === current.id
-                            ? {
-                                ...c,
-                                answers: [
-                                  ...(c.answers ?? []),
-                                  { label: "Pasted answer", answer },
-                                ],
-                              }
-                            : c,
-                        ),
-                      )
-                    }
-                    submit={(data, label) => {
-                      const requestId = crypto.randomUUID();
-                      setClips((all) =>
-                        all.map((c) =>
-                          c.id === current.id
-                            ? {
-                                ...c,
-                                threadRequest: requestId,
-                                threadFailed: false,
-                                pendingLabel: label,
-                              }
-                            : c,
-                        ),
-                      );
-                      animate("launch", 950);
-                      host()?.postMessage({
-                        ...data,
-                        action: data.target === "thread" ? "thread" : "agent",
-                        requestId,
-                      });
-                    }}
-                  />
+                  >
+                    View reply
+                  </button>
                 )}
-                {current.answers?.map(({ label, answer }, i) => (
-                  <p key={i} className="wb-return">
-                    <strong>{label}</strong> {answer}
-                  </p>
-                ))}
-                <div aria-live="polite">
-                  {current.finding ? (
-                    <>
-                      {native && !provider && (
-                        <small>Local clip · Suggested questions</small>
-                      )}
-                      {current.finding.answer && (
-                        <p>{current.finding.answer}</p>
-                      )}
-                      {current.threadAnswer && (
-                        <p className="wb-return wb-latest">
-                          <strong>{current.answerLabel ?? "T3 Code"}</strong>{" "}
-                          {current.threadAnswer}
-                        </p>
-                      )}
-                      {current.finding.sources?.map((s, i) => (
+                {!asking && (
+                  <>
+                    {current.threadRequest && (
+                      <div className="wb-progress">
+                        Asking {current.pendingLabel}…{" "}
                         <button
-                          key={i}
                           onClick={() =>
-                            host()?.postMessage({ action: "source", url: s })
+                            host()?.postMessage({ action: "cancelAsk" })
                           }
                         >
-                          {new URL(s).hostname} <LinkArrow />
+                          Stop waiting
                         </button>
+                      </div>
+                    )}
+                    {current.threadFailed && (
+                      <p role="alert">
+                        No reply. Check the destination before trying again. You
+                        can copy your edited prompt from Try again.
+                      </p>
+                    )}
+                    <div aria-live="polite">
+                      {current.finding ? (
+                        <>
+                          {native &&
+                            !provider &&
+                            !current.threadAnswer &&
+                            !current.finding.answer && (
+                              <small>Local clip · Suggested questions</small>
+                            )}
+                          {!current.threadAnswer && current.finding.answer && (
+                            <p>
+                              {native && !provider ? "Local clip · " : ""}
+                              {current.finding.answer}
+                            </p>
+                          )}
+                          {current.threadAnswer && (
+                            <p className="wb-return wb-latest">
+                              <strong>
+                                {current.answerLabel ?? "T3 Code"}
+                              </strong>{" "}
+                              {current.threadAnswer}
+                            </p>
+                          )}
+                          {current.finding.sources?.map((s, i) => (
+                            <button
+                              key={i}
+                              onClick={() =>
+                                host()?.postMessage({
+                                  action: "source",
+                                  url: s,
+                                })
+                              }
+                            >
+                              {new URL(s).hostname} <LinkArrow />
+                            </button>
+                          ))}
+                          {questions?.slice(split)}
+                        </>
+                      ) : (
+                        <p>{current.failed || "Checking the clip…"}</p>
+                      )}
+                    </div>
+                    {native && !ended && !current.threadRequest && (
+                      <button
+                        className="wb-go wb-inquire"
+                        disabled={sending || busy}
+                        onClick={() => compose(true)}
+                      >
+                        {current.threadFailed
+                          ? "Try again"
+                          : current.threadAnswer
+                            ? "Ask again"
+                            : "Ask about this clip"}
+                      </button>
+                    )}
+                    {split > 0 && (
+                      <details key={split}>
+                        <summary>Earlier questions ({split})</summary>
+                        {questions?.slice(0, split)}
+                      </details>
+                    )}
+                    {!!current.answers?.length && (
+                      <details>
+                        <summary>Saved answers</summary>
+                        {current.answers.map(({ label, answer }, i) => (
+                          <p key={i} className="wb-return">
+                            <strong>{label}</strong> {answer}
+                          </p>
+                        ))}
+                      </details>
+                    )}
+                    <details>
+                      <summary>Clipped transcript</summary>
+                      <button
+                        onClick={() =>
+                          copy(current.lines.map(lineText).join("\n"))
+                        }
+                      >
+                        Copy original excerpt
+                      </button>
+                      {current.lines.map((l, i) => (
+                        <p key={i}>
+                          {clock(l.t)} {l.who} · {l.text}
+                        </p>
                       ))}
-                      {current.finding.questions.map((q, i) => (
-                        <div key={i} className="wb-question">
-                          <label>
-                            <input
-                              type="checkbox"
-                              checked={current.asked.includes(i)}
-                              onChange={() => toggle("asked", i)}
-                            />
-                            <span>{q}</span>
-                          </label>
-                          <button
-                            aria-label={"Pin question " + (i + 1)}
-                            aria-pressed={current.pinned.includes(i)}
-                            onClick={() => toggle("pinned", i)}
-                          >
-                            {current.pinned.includes(i) ? "★" : "☆"}
-                          </button>
-                          <button
-                            aria-label={"Copy question " + (i + 1)}
-                            onClick={() => copy(q)}
-                          >
-                            ⧉
-                          </button>
-                        </div>
-                      ))}
-                    </>
-                  ) : (
-                    <p>{current.failed || "Checking the clip…"}</p>
-                  )}
-                </div>
-                <details>
-                  <summary>Clipped transcript</summary>
-                  <button
-                    onClick={() => copy(current.lines.map(lineText).join("\n"))}
-                  >
-                    Copy original excerpt
-                  </button>
-                  {current.lines.map((l, i) => (
-                    <p key={i}>
-                      {clock(l.t)} {l.who} · {l.text}
-                    </p>
-                  ))}
-                </details>
+                    </details>
+                  </>
+                )}
+                {native && (
+                  <div hidden={!asking}>
+                    <Ask
+                      key={current.id}
+                      draftText={drafts[current.id!]}
+                      edit={(text) =>
+                        setDrafts((old) => ({ ...old, [current.id!]: text }))
+                      }
+                      clip={current}
+                      info={info}
+                      models={models}
+                      running={running}
+                      t3={hasThread}
+                      threads={threads}
+                      project={project}
+                      thread={thread}
+                      select={setThread}
+                      choosing={choosing}
+                      choose={() => {
+                        setChoosing(true);
+                        host()?.postMessage({ action: "project" });
+                      }}
+                      post={(msg) => host()?.postMessage(msg)}
+                      sending={sending || busy}
+                      copy={copy}
+                      paste={(answer) => {
+                        compose(false);
+                        setClips((all) =>
+                          all.map((c) =>
+                            c.id === current.id
+                              ? {
+                                  ...c,
+                                  answers: [
+                                    ...(c.answers ?? []),
+                                    { label: "Pasted answer", answer },
+                                  ],
+                                }
+                              : c,
+                          ),
+                        );
+                      }}
+                      submit={(data, label) => {
+                        compose(false);
+                        const requestId = crypto.randomUUID();
+                        setClips((all) =>
+                          all.map((c) =>
+                            c.id === current.id
+                              ? {
+                                  ...c,
+                                  threadRequest: requestId,
+                                  threadFailed: false,
+                                  pendingLabel: label,
+                                }
+                              : c,
+                          ),
+                        );
+                        animate(
+                          native ? "hello" : "launch",
+                          native ? 250 : 950,
+                        );
+                        host()?.postMessage({
+                          ...data,
+                          action: data.target === "thread" ? "thread" : "agent",
+                          requestId,
+                        });
+                      }}
+                    />
+                  </div>
+                )}
               </article>
             )}
           </>
@@ -1166,7 +1456,19 @@ export default function Warbler({ native = false }: { native?: boolean }) {
             Download previous sample
           </button>
         )}
-        {(message || saved) && <p role="status">{message || saved}</p>}
+        {(message || (!native && saved)) && (
+          <p
+            role="status"
+            className={
+              native &&
+              /^(Answer received|Clip checked|Used the live)/.test(message)
+                ? "wb-silent"
+                : undefined
+            }
+          >
+            {message || saved}
+          </p>
+        )}
       </section>
     </main>
   );

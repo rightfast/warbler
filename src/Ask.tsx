@@ -50,75 +50,79 @@ export function Connect({
           : "Secure storage unavailable. Connections last until you quit."}
       </p>
       <fieldset disabled={info.connecting}>
-        <h3>ChatGPT plan</h3>
-        <p>
-          Preview for eligible accounts. Answers use your plan limits. Audio
-          stays separate.
-        </p>
-        <button className="wb-go" onClick={() => post({ action: "connect" })}>
-          {info.connecting ? "Connecting…" : "Continue with ChatGPT"}
-        </button>
-        {info.plan && (
-          <>
-            <button onClick={() => post({ action: "refreshPlan" })}>
-              Load models
-            </button>{" "}
-            <button onClick={() => post({ action: "disconnect" })}>
-              Disconnect ChatGPT
-            </button>
-          </>
-        )}
-        <h3>API keys</h3>
-        <p>
-          Providers bill API use separately. Warbler never switches to a paid
-          key on its own.
-        </p>
-        <label>
-          Provider
-          <select
-            value={name}
-            onChange={(e) => {
-              setKey("");
-              setName(e.target.value);
-            }}
-          >
-            {Object.entries(services).map(([id, title]) => (
-              <option key={id} value={id}>
-                {title}
-                {info.keys.includes(id) ? " · saved" : ""}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          API key
-          <input
-            autoComplete="off"
-            type="password"
-            maxLength={1024}
-            value={key}
-            onChange={(e) => setKey(e.target.value)}
-          />
-        </label>
-        <button
-          disabled={!key.trim()}
-          onClick={() => {
-            post({ action: "key", name, value: key.trim() });
-            setKey("");
-          }}
-        >
-          Save key
-        </button>
-        {info.keys.includes(name) && (
-          <button
-            onClick={() => {
-              post({ action: "key", name, value: "" });
-              setKey("");
-            }}
-          >
-            Remove key
+        <details>
+          <summary>ChatGPT plan</summary>
+          <p>
+            Preview for eligible accounts. Answers use your plan limits. Audio
+            stays separate.
+          </p>
+          <button className="wb-go" onClick={() => post({ action: "connect" })}>
+            {info.connecting ? "Connecting…" : "Continue with ChatGPT"}
           </button>
-        )}
+          {info.plan && (
+            <>
+              <button onClick={() => post({ action: "refreshPlan" })}>
+                Load models
+              </button>{" "}
+              <button onClick={() => post({ action: "disconnect" })}>
+                Disconnect ChatGPT
+              </button>
+            </>
+          )}
+        </details>
+        <details>
+          <summary>API keys</summary>
+          <p>
+            Providers bill API use separately. Warbler never switches to a paid
+            key on its own.
+          </p>
+          <label>
+            Provider
+            <select
+              value={name}
+              onChange={(e) => {
+                setKey("");
+                setName(e.target.value);
+              }}
+            >
+              {Object.entries(services).map(([id, title]) => (
+                <option key={id} value={id}>
+                  {title}
+                  {info.keys.includes(id) ? " · saved" : ""}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            API key
+            <input
+              autoComplete="off"
+              type="password"
+              maxLength={1024}
+              value={key}
+              onChange={(e) => setKey(e.target.value)}
+            />
+          </label>
+          <button
+            disabled={!key.trim()}
+            onClick={() => {
+              post({ action: "key", name, value: key.trim() });
+              setKey("");
+            }}
+          >
+            Save key
+          </button>
+          {info.keys.includes(name) && (
+            <button
+              onClick={() => {
+                post({ action: "key", name, value: "" });
+                setKey("");
+              }}
+            >
+              Remove key
+            </button>
+          )}
+        </details>
       </fieldset>
     </section>
   );

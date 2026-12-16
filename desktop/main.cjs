@@ -128,6 +128,7 @@ function compact(value) {
   const bounds = panel.getBounds();
   if (value && bounds.height > 90) expandedHeight = bounds.height;
   const height = value ? 76 : expandedHeight;
+  panel.setMinimumSize(340, value ? 76 : 380);
   panel.setSize(bounds.width, height);
   // Changing the Wayland buffer alone can leave an invisible input area on Hyprland.
   if (plugin && wayland) {
@@ -771,11 +772,26 @@ app.whenReady().then(() => {
       : null,
   );
   publish("idle");
-  const area = screen.getDisplayNearestPoint(
-    screen.getCursorScreenPoint(),
-  ).workArea;
-  const width = Math.min(392, area.width - 32);
-  expandedHeight = Math.min(492, area.height - 36);
+  const display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+  const area = display.workArea;
+  const sizes = path.join(app.getPath("userData"), "panel-sizes.json");
+  let saved = {};
+  try {
+    const data = JSON.parse(fs.readFileSync(sizes, "utf8"));
+    if (data && typeof data === "object" && !Array.isArray(data)) saved = data;
+  } catch {}
+  const size = saved[display.id];
+  const width = Math.max(
+    340,
+    Math.min(Number.isInteger(size?.width) ? size.width : 392, area.width - 36),
+  );
+  expandedHeight = Math.max(
+    380,
+    Math.min(
+      Number.isInteger(size?.height) ? size.height : 492,
+      area.height - 36,
+    ),
+  );
   panel = new BrowserWindow({
     title: "Warbler",
     icon: path.join(__dirname, "warbler.png"),
@@ -784,7 +800,7 @@ app.whenReady().then(() => {
     x: area.x + area.width - width - 18,
     y: area.y + 18,
     minWidth: 340,
-    minHeight: 76,
+    minHeight: 380,
     frame: false,
     transparent: true,
     backgroundColor: "#00000000",
@@ -801,6 +817,22 @@ app.whenReady().then(() => {
       backgroundThrottling: false,
     },
   });
+  let resizeTimer;
+  function rememberSize() {
+    if (!panel || panel.isDestroyed()) return;
+    const bounds = panel.getBounds();
+    if (bounds.height < 380) return;
+    const id = screen.getDisplayMatching(bounds).id;
+    saved[id] = { width: bounds.width, height: bounds.height };
+    try {
+      fs.writeFileSync(sizes, JSON.stringify(saved));
+    } catch {}
+  }
+  panel.on("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(rememberSize, 250);
+  });
+  panel.on("close", rememberSize);
   if (mac) panel.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true });
   panel.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
   panel.webContents.on("will-navigate", (e) => e.preventDefault());

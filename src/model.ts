@@ -7,6 +7,7 @@ export type Finding = {
 export type Clip = {
   id?: string;
   threadRequest?: string;
+  replyStart?: number;
   threadAnswer?: string;
   answers?: { label: string; answer: string }[];
   pendingLabel?: string;
@@ -108,6 +109,7 @@ export function attachReply(
         ]
       : c.answers,
     answerLabel: c.pendingLabel,
+    replyStart: c.finding?.questions.length ?? 0,
     threadAnswer: result.answer,
     finding: {
       answer: c.finding?.answer ?? "",

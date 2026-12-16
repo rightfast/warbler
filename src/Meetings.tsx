@@ -27,6 +27,7 @@ export function loadPrefs() {
   }
 }
 export function Meetings({
+  connections,
   updateInfo,
   post,
   close,
@@ -34,6 +35,7 @@ export function Meetings({
   update,
   view,
 }: {
+  connections: () => void;
   updateInfo?: UpdateInfo;
   post: (msg: Record<string, unknown>) => void;
   close: () => void;
@@ -41,6 +43,7 @@ export function Meetings({
   update: (p: Preferences) => void;
   view: string;
 }) {
+  const [storage, store] = useState(false);
   const [inputs, showInputs] = useState<{ id: string; label: string }[]>([]);
   const [list, setList] = useState<string[]>([]),
     [query, search] = useState(""),
@@ -80,105 +83,123 @@ export function Meetings({
       <h2>{view}</h2>
       {view === "Settings" ? (
         <>
-          <label>
-            Listen to
-            <select
-              value={prefs.input}
-              onChange={(e) => update({ ...prefs, input: e.target.value })}
-            >
-              <option value="both">Microphone and computer</option>
-              <option value="mic">Microphone only</option>
-              <option value="call">Computer audio only</option>
-            </select>
-          </label>
-          {prefs.input !== "call" && (
-            <div>
+          <nav className="wb-tabs">
+            <button aria-pressed={!storage} onClick={() => store(false)}>
+              Audio
+            </button>
+            <button onClick={connections}>Assistants</button>
+            <button aria-pressed={storage} onClick={() => store(true)}>
+              Storage & updates
+            </button>
+          </nav>
+          {!storage ? (
+            <>
               <label>
-                Microphone
+                Listen to
                 <select
-                  value={prefs.device}
-                  onChange={(e) => update({ ...prefs, device: e.target.value })}
+                  value={prefs.input}
+                  onChange={(e) => update({ ...prefs, input: e.target.value })}
                 >
-                  <option value="">System default</option>
-                  {prefs.device &&
-                    !inputs.some((m) => m.id === prefs.device) && (
-                      <option value={prefs.device} disabled>
-                        Previously selected mic unavailable
-                      </option>
-                    )}
-                  {inputs.map((m) => (
-                    <option key={m.id} value={m.id}>
-                      {m.label}
-                    </option>
-                  ))}
+                  <option value="both">Microphone and computer</option>
+                  <option value="mic">Microphone only</option>
+                  <option value="call">Computer audio only</option>
                 </select>
               </label>
-              <button onClick={() => post({ action: "inputs" })}>
-                Refresh list
-              </button>
-              {!inputs.length && (
-                <small>
-                  Only the system default is available. Some devices appear
-                  after you grant access.
-                </small>
+              {prefs.input !== "call" && (
+                <div>
+                  <label>
+                    Microphone
+                    <select
+                      value={prefs.device}
+                      onChange={(e) =>
+                        update({ ...prefs, device: e.target.value })
+                      }
+                    >
+                      <option value="">System default</option>
+                      {prefs.device &&
+                        !inputs.some((m) => m.id === prefs.device) && (
+                          <option value={prefs.device} disabled>
+                            Previously selected mic unavailable
+                          </option>
+                        )}
+                      {inputs.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <button onClick={() => post({ action: "inputs" })}>
+                    Refresh list
+                  </button>
+                  {!inputs.length && (
+                    <small>
+                      Only the system default is available. Some devices appear
+                      after you grant access.
+                    </small>
+                  )}
+                </div>
               )}
-            </div>
-          )}
-          <label>
-            Speech recognition
-            <select
-              value={prefs.precise ? "precise" : "fast"}
-              onChange={(e) =>
-                update({ ...prefs, precise: e.target.value === "precise" })
-              }
-            >
-              <option value="fast">Fast · Base</option>
-              <option value="precise">Precise · Small, slower</option>
-            </select>
-          </label>
-          {!prefs.precise && (
+              <label>
+                Speech recognition
+                <select
+                  value={prefs.precise ? "precise" : "fast"}
+                  onChange={(e) =>
+                    update({ ...prefs, precise: e.target.value === "precise" })
+                  }
+                >
+                  <option value="fast">Fast · Base</option>
+                  <option value="precise">Precise · Small, slower</option>
+                </select>
+              </label>
+              {!prefs.precise && (
+                <>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={prefs.recheck}
+                      onChange={(e) =>
+                        update({ ...prefs, recheck: e.target.checked })
+                      }
+                    />{" "}
+                    Double-check clips
+                  </label>
+                  <p>
+                    Keep up to five minutes of audio in memory. When you grab a
+                    clip, Warbler listens again with the larger model before
+                    sending the text. Older lines keep their original wording.
+                  </p>
+                </>
+              )}
+              <label>
+                <input
+                  type="checkbox"
+                  checked={prefs.shortcuts}
+                  onChange={(e) =>
+                    update({ ...prefs, shortcuts: e.target.checked })
+                  }
+                />{" "}
+                Respond to global shortcuts
+              </label>
+            </>
+          ) : (
             <>
               <label>
                 <input
                   type="checkbox"
-                  checked={prefs.recheck}
-                  onChange={(e) =>
-                    update({ ...prefs, recheck: e.target.checked })
-                  }
+                  checked={prefs.save}
+                  onChange={(e) => update({ ...prefs, save: e.target.checked })}
                 />{" "}
-                Double-check clips
+                Save text during and after calls
               </label>
-              <p>
-                Keep up to five minutes of audio in memory. When you grab a
-                clip, Warbler listens again with the larger model before sending
-                the text. Older lines keep their original wording.
-              </p>
+              <small>
+                {prefs.save
+                  ? directory
+                  : "No crash recovery. Copy your record before closing."}
+              </small>
+              {updateInfo && <Updates info={updateInfo} post={post} />}
             </>
           )}
-          <label>
-            <input
-              type="checkbox"
-              checked={prefs.shortcuts}
-              onChange={(e) =>
-                update({ ...prefs, shortcuts: e.target.checked })
-              }
-            />{" "}
-            Respond to global shortcuts
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={prefs.save}
-              onChange={(e) => update({ ...prefs, save: e.target.checked })}
-            />{" "}
-            Save text during and after calls
-          </label>
-          <small>
-            {prefs.save
-              ? directory
-              : "No crash recovery. Copy your record before closing."}
-          </small>
-          {updateInfo && <Updates info={updateInfo} post={post} />}
           <button className="wb-go" onClick={close}>
             Done
           </button>
