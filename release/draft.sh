@@ -30,4 +30,8 @@ JS
   shasum -a 256 -c "$file.sha256"
   assets+=("$file" "$file.sha256" "$file.json")
 done
+if [[ "${1:-both}" == both ]]; then
+  node ../../release/updates.mjs
+  assets+=("updates.json" "warbler-$version-mac-arm64.zip" "warbler-$version-mac-arm64.zip.sha256")
+fi
 gh release create "$tag" "${assets[@]}" --repo rightfast/warbler --verify-tag --draft --title "Warbler $version" --generate-notes

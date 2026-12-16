@@ -411,6 +411,7 @@ function start(cloud) {
     });
   }
 }
+let updater;
 ipcMain.on("command", async (e, msg) => {
   if (
     !panel ||
@@ -420,6 +421,11 @@ ipcMain.on("command", async (e, msg) => {
   )
     return;
   switch (msg.action) {
+    case "checkUpdate":
+    case "installUpdate":
+    case "automatic":
+      updater.handle(msg);
+      break;
     case "connect":
     case "refreshPlan":
     case "disconnect":
@@ -520,6 +526,7 @@ ipcMain.on("command", async (e, msg) => {
       listInputs();
       break;
     case "options":
+      updater.report();
       capabilities();
       void restoreProject();
       listInputs();
@@ -535,6 +542,7 @@ ipcMain.on("command", async (e, msg) => {
       else panel.close();
       break;
     case "start":
+      if (updater.locked()) break;
       if (connecting) {
         send({ error: "Finish connection setup first." });
         break;
@@ -801,6 +809,14 @@ app.whenReady().then(() => {
       e.preventDefault();
   });
   panel.webContents.on("render-process-gone", () => stop());
+  updater = require("./update.cjs").updates({
+    app,
+    autoUpdater: require("electron").autoUpdater,
+    shell,
+    send,
+    busy: () =>
+      !!(session || starting || pendingThread || connecting || destination),
+  });
   panel.loadFile(path.join(__dirname, "index.html"));
 });
 app.on("window-all-closed", () => app.quit());

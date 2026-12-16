@@ -124,6 +124,18 @@ try {
     .waitFor({ state: "detached" });
   await click("← Back to setup");
   await click("Settings");
+  const automatic = page.getByLabel(
+    "Check GitHub and download updates automatically",
+  );
+  await automatic.click();
+  await page.waitForFunction(
+    () => !document.querySelector(".wb-update input").checked,
+  );
+  await page.getByText("Check for updates", { exact: true }).waitFor();
+  await automatic.click();
+  await page.waitForFunction(
+    () => document.querySelector(".wb-update input").checked,
+  );
   await page.getByLabel("Double-check clips").check();
   const mic = page.getByRole("combobox", { name: "Microphone", exact: true });
   await mic.selectOption("fixture-mic");

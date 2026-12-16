@@ -868,3 +868,14 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+.wb-update {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  font-size: 14px;
+  margin-block: 12px;
+}
+.wb-update h3 {margin: 0;}
+.wb-update button {text-decoration: underline; text-underline-offset: 3px;}
+.wb-update span:empty {display:none;}

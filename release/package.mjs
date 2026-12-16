@@ -106,20 +106,29 @@ if (beta) {
     const file = join(out, name);
     if (mac) {
       run("ditto", join(build, "Warbler.app"), join(stage, "Warbler.app"));
-      run("ln", "-s", "/Applications", join(stage, "Applications"));
-      run(
-        "hdiutil",
-        "create",
-        "-volname",
-        "Warbler",
-        "-srcfolder",
-        stage,
-        "-format",
-        "UDZO",
-        file,
-      );
+      run("node", "release/installer.mjs", join(stage, "Warbler.app"), file);
       if (beta) run("node", "release/sign.mjs", "dmg", file);
       run("hdiutil", "verify", file);
+      if (beta) {
+        const bundle = join(stage, "Warbler.app");
+        run("xcrun", "stapler", "staple", bundle);
+        run("xcrun", "stapler", "validate", bundle);
+        run(
+          "ditto",
+          "-c",
+          "-k",
+          "--keepParent",
+          bundle,
+          file.replace(/\.dmg$/, ".zip"),
+        );
+        const zip = file.replace(/\.dmg$/, ".zip");
+        const digest = createHash("sha256");
+        for await (const chunk of createReadStream(zip)) digest.update(chunk);
+        writeFileSync(
+          zip + ".sha256",
+          digest.digest("hex") + "  " + name.replace(/\.dmg$/, ".zip") + "\n",
+        );
+      }
       const mount = mkdtempSync(join(tmpdir(), "warbler-volume-"));
       try {
         run(
@@ -139,7 +148,11 @@ if (beta) {
             "--deep",
             join(mount, "Warbler.app"),
           );
-          if (!existsSync(join(mount, "Applications")))
+          if (
+            !existsSync(join(mount, ".DS_Store")) ||
+            !existsSync(join(mount, ".background.tiff")) ||
+            !existsSync(join(mount, "Applications"))
+          )
             throw Error("Missing Applications shortcut");
         } finally {
           run("hdiutil", "detach", mount);

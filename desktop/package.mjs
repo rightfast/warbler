@@ -32,6 +32,8 @@ for (const name of [
   "recheck.cjs",
   "engine.cjs",
   "main.cjs",
+  "update.cjs",
+  "update.pub",
   "mic.js",
   "preload.cjs",
 ])

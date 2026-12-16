@@ -11,3 +11,11 @@ Pushes and pull requests run native preview builds and fixture tests with read-o
 ## Linux preview while Mac signing is pending
 
 For a Linux-only release, use the read-only tag workflow’s linux-candidate artifact from Ubuntu 24.04. Wait for both native checks, match the run SHA to the tag, and download the artifact into .local/warbler-beta. Check its digest, extract in a fresh folder and run the packaged speech and panel tests on a second system. Run `bash release/draft.sh linux`. Mark the draft as a prerelease, include the Linux prerequisites and installation steps, and check the downloaded hash after publishing. Use a new version for the first signed Mac release.
+
+## First Flight and automatic updates
+
+The Mac package step needs Python 3 with venv, Xcode tools and network access to install the artwork and DMG dependencies in .local/dmg. Check the mounted Finder window at standard and Retina scale. Drag Warbler into Applications and open the copy. The signed candidate also produces a stapled app ZIP and its SHA-256 sidecar. Transfer both alongside the DMG and compare their digests on the signing host.
+
+Run draft.sh on the trusted release machine. It signs updates.json with the local Ed25519 key at ~/.config/rightfast/warbler-update.pem. Keep an encrypted offline backup separately. The corresponding public key is embedded in the desktop app. Never replace it without first shipping a transition signed by the old key. Never upload the private key. Keep Linux-only builds marked prerelease.
+
+Before publishing, rehearse a two-version update on a disposable Mac and a separate Omarchy profile. Verify automatic checks, a declined restart, an active call, relaunch, saved settings and rollback. Check both archive hashes against the signed manifest and verify the ZIP contains the same notarized app as the DMG. After publication check the latest/download/updates.json redirect and both versioned URLs. Users of 0.5.0 and earlier need a manual installation.

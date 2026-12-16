@@ -1,3 +1,4 @@
+import { Updates, type UpdateInfo } from "./Updates";
 import { Ask, Connect, services, type Connections } from "./Ask";
 import { LinkArrow } from "./arrow";
 import { Meetings, Levels, loadPrefs, defaults } from "./Meetings";
@@ -21,6 +22,7 @@ import {
 } from "./model";
 type Bridge = { postMessage: (msg: Record<string, unknown>) => void };
 type EventData = {
+  update?: UpdateInfo;
   connections?: Connections;
   selected?: string;
   threads?: { id: string; title: string; model: string; mode: string }[];
@@ -110,6 +112,7 @@ export default function Warbler({ native = false }: { native?: boolean }) {
   const [speech, setSpeech] = useState("");
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [hasThread, setThreadAvailable] = useState(false);
+  const [updateInfo, setUpdateInfo] = useState<UpdateInfo>();
   const [threads, setThreads] = useState<EventData["threads"]>();
   const [choosing, setChoosing] = useState(false);
   const [project, setProject] = useState("");
@@ -295,6 +298,7 @@ export default function Warbler({ native = false }: { native?: boolean }) {
   useEffect(() => {
     const onNative = (event: Event) => {
       const d = (event as CustomEvent<EventData>).detail;
+      if (d.update) setUpdateInfo(d.update);
       if (d.connections) {
         setInfo(d.connections);
         if (speech && !d.connections.keys.includes(speech)) {
@@ -561,6 +565,7 @@ export default function Warbler({ native = false }: { native?: boolean }) {
           />
         ) : !ready && view ? (
           <Meetings
+            updateInfo={updateInfo}
             post={(msg) => host()?.postMessage(msg)}
             prefs={prefs}
             close={() => setView("")}
@@ -594,6 +599,13 @@ export default function Warbler({ native = false }: { native?: boolean }) {
                 Settings
               </button>
             </div>
+            {!starting && updateInfo && (
+              <Updates
+                compact
+                info={updateInfo}
+                post={(msg) => host()?.postMessage(msg)}
+              />
+            )}
             <h2>Before you listen</h2>
             {info.keys.some((k) => k !== "claude") && (
               <label className="wb-choice">

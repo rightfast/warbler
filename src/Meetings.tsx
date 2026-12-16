@@ -1,3 +1,4 @@
+import { Updates, type UpdateInfo } from "./Updates";
 import { LinkArrow } from "./arrow";
 import { useEffect, useState } from "react";
 export const defaults = {
@@ -26,12 +27,14 @@ export function loadPrefs() {
   }
 }
 export function Meetings({
+  updateInfo,
   post,
   close,
   prefs,
   update,
   view,
 }: {
+  updateInfo?: UpdateInfo;
   post: (msg: Record<string, unknown>) => void;
   close: () => void;
   prefs: Preferences;
@@ -175,6 +178,7 @@ export function Meetings({
               ? directory
               : "No crash recovery. Copy your record before closing."}
           </small>
+          {updateInfo && <Updates info={updateInfo} post={post} />}
           <button className="wb-go" onClick={close}>
             Done
           </button>
