@@ -1,0 +1,810 @@
+@import "@fontsource-variable/dm-sans/index.css";
+@import "@fontsource-variable/fraunces/index.css";
+@import "@fontsource/dm-mono/latin-400.css";
+.rf-warbler {
+  --ink: #153f38;
+  --link: var(--ink);
+  --type: "Fraunces Variable", Georgia, serif;
+  --yellow: #ffcf36;
+  color: var(--ink);
+  background: #d9eaef;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(40px, 8vw, 132px);
+  min-height: 100svh;
+  padding: 36px 20px;
+  font:
+    16px/1.4 "DM Sans Variable",
+    sans-serif;
+}
+.rf-warbler * {
+  box-sizing: border-box;
+}
+.rf-warbler aside {
+  width: min(36vw, 430px);
+  text-align: center;
+}
+.rf-warbler button,
+.rf-warbler select {
+  font: inherit;
+  font-weight: 650;
+  background: none;
+  color: inherit;
+  border: none;
+  cursor: pointer;
+  padding: 6px 0;
+}
+.rf-warbler button:disabled {
+  cursor: default;
+}
+.rf-warbler button:focus-visible,
+.rf-warbler :focus-visible {
+  outline: 2px solid #27564a;
+  outline-offset: 1px;
+}
+.rf-warbler button:hover:not(:disabled, .wb-bird, .wb-scroll button, .wb-go) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.rf-warbler h1,
+.rf-warbler .wb-name {
+  font: 740 32px/1.1 var(--type);
+  letter-spacing: -0.04em;
+  margin: 0;
+  color: inherit;
+}
+.rf-warbler aside .wb-name {
+  font-size: clamp(58px, 6vw, 86px);
+  margin: 0 0 7px;
+}
+.rf-warbler p,
+.rf-warbler h2 {
+  margin: 0;
+  line-height: 1.45;
+}
+.rf-warbler aside p {
+  font-size: 22px;
+}
+.wb-about {
+  margin: 32px auto 25px;
+  max-width: 325px;
+  line-height: 1.55;
+}
+.rf-warbler aside a {
+  color: inherit;
+  font-weight: 600;
+}
+.rf-warbler .wb-bird {
+  display: block;
+  padding: 0;
+  width: 90%;
+  max-width: 340px;
+  margin: auto;
+}
+.wb-bird svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+.wb-panel {
+  width: 430px;
+  max-width: 100%;
+  overflow: hidden;
+  background: #fffdf6;
+  border-radius: 25px;
+  box-shadow:
+    0 18px 48px #153f3824,
+    0 2px 4px #153f380c;
+  isolation: isolate;
+}
+.wb-panel header {
+  display: flex;
+  align-items: center;
+  background: #c8e1d4;
+  gap: 10px;
+  padding: 8px 20px;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+.wb-panel header .wb-bird {
+  width: 96px;
+  margin: 0;
+}
+.wb-time {
+  margin-left: auto;
+  text-align: right;
+  flex: none;
+}
+.wb-panel time {
+  font:
+    400 14px "DM Mono",
+    monospace;
+}
+.wb-time time {
+  font-size: 17px;
+  display: block;
+}
+.native .wb-time {
+  color: #9a312b;
+}
+.wb-tools,
+.wb-controls,
+.wb-history,
+.wb-question {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.wb-tools {
+  margin: 0 22px;
+  padding: 5px 0;
+  font-size: 14px;
+}
+.wb-scroll {
+  height: 210px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #8bad9c transparent;
+}
+.wb-scroll button {
+  display: grid;
+  grid-template-columns: 58px 1fr;
+  text-align: left;
+  font-weight: 400;
+  padding: 8px 22px;
+  width: 100%;
+  line-height: 1.34;
+}
+.wb-scroll time {
+  padding-top: 3px;
+}
+.wb-scroll b {
+  display: block;
+  margin-bottom: 2px;
+}
+.wb-scroll button:hover:not(:disabled) {
+  background: #eaf3ed;
+}
+.wb-scroll button[aria-pressed="true"] {
+  background: #ffecab;
+}
+.wb-controls {
+  padding: 15px 20px;
+}
+.wb-controls button {
+  flex: 1;
+  min-height: 44px;
+}
+.wb-controls button[aria-label] {
+  flex: 0 0 36px;
+  font-size: 22px;
+}
+.wb-panel .wb-go {
+  background: var(--yellow);
+  border-radius: 11px;
+  padding: 10px;
+  font-weight: 750;
+}
+.wb-panel .wb-go:hover:not(:disabled) {
+  background: #ffda61;
+}
+.wb-go:active {
+  transform: translateY(1px);
+}
+.wb-go:disabled {
+  opacity: 0.65;
+}
+.wb-panel article {
+  background: #e0efe6;
+  padding: 14px 22px 17px;
+}
+.wb-history {
+  margin-bottom: 7px;
+  font-size: 14px;
+}
+.wb-history select {
+  font: 700 18px var(--type);
+  letter-spacing: -0.02em;
+  max-width: 64%;
+}
+.wb-panel article p {
+  margin: 0 0 10px;
+}
+.wb-question {
+  margin: 5px 0;
+  gap: 3px;
+}
+.wb-question label,
+.wb-setup label {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+  font-weight: 600;
+  cursor: pointer;
+  margin-right: auto;
+}
+.wb-panel input {
+  margin: 0;
+  accent-color: #153f38;
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+  transform: translateY(3px);
+}
+.wb-question input:checked + span {
+  text-decoration: line-through;
+  color: #47655a;
+}
+.wb-question button {
+  font-size: 22px;
+  min-width: 30px;
+  font-weight: 400;
+}
+.wb-panel summary,
+.wb-panel details {
+  cursor: pointer;
+  font-size: 14px;
+  margin-top: 10px;
+}
+.wb-panel details p {
+  margin-top: 10px;
+}
+.wb-panel > small,
+.wb-panel > p,
+.wb-scroll > p {
+  display: block;
+  padding: 8px 20px 12px;
+  font-size: 14px;
+}
+.wb-panel .wb-demo {
+  display: none;
+}
+.wb-setup {
+  padding: 22px;
+  display: grid;
+  gap: 18px;
+}
+.wb-setup h2 {
+  font: 700 26px var(--type);
+}
+.rf-warbler.native {
+  display: block;
+  padding: 0;
+  background: #fffdf6;
+  min-height: 100vh;
+}
+.native .wb-panel {
+  width: 100%;
+  box-shadow: none;
+  border-radius: 0;
+  overflow: visible;
+}
+.native .wb-scroll {
+  height: clamp(148px, 29vh, 360px);
+}
+.native .wb-controls {
+  position: sticky;
+  top: 86px;
+  background: #fffdf6;
+}
+.wb-bird .letter {
+  opacity: 0;
+}
+.wb-bird .finch {
+  transform-origin: 160px 194px;
+}
+.wb-bird .wing {
+  transform-origin: 153px 115px;
+}
+.wb-bird .eye {
+  transform-origin: 194px 82px;
+}
+.landing .wb-bird .letter {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wb-bird .face {
+    transform-origin: 187px 94px;
+  }
+  .wb-bird .tail {
+    transform-origin: 120px 143px;
+  }
+  .wb-bird.tilt .face {
+    animation: wb-tilt 0.74s ease-in-out;
+  }
+  .wb-bird.blink .eye {
+    animation: wb-blink 0.42s ease;
+  }
+  .wb-bird.flick .tail {
+    animation: wb-flick 0.37s ease-in-out 2;
+  }
+  .wb-bird.stretch .wing {
+    animation: wb-stretch 0.8s ease-in-out;
+  }
+  .wb-bird.bob .finch {
+    animation: wb-bob 0.65s ease-in-out;
+  }
+  @keyframes wb-bob {
+    35% {
+      transform: scaleY(0.94);
+    }
+    60% {
+      transform: translateY(-4px);
+    }
+  }
+  @keyframes wb-tilt {
+    32%,
+    65% {
+      transform: rotate(-12deg) translate(-2px, -1px);
+    }
+  }
+  @keyframes wb-blink {
+    23%,
+    75% {
+      transform: scaleY(0.08);
+    }
+    50% {
+      transform: scaleY(1);
+    }
+  }
+  @keyframes wb-flick {
+    48% {
+      transform: rotate(12deg);
+    }
+  }
+  @keyframes wb-stretch {
+    42% {
+      transform: rotate(26deg) scale(1.07);
+    }
+    75% {
+      transform: rotate(-4deg);
+    }
+  }
+  .wb-bird .finch {
+    transition: transform 0.17s ease-out;
+  }
+  .hello .finch,
+  .launch .finch {
+    animation: wb-send 0.84s ease-in both;
+  }
+  .hello .finch {
+    animation: wb-hop 0.6s ease-out;
+  }
+  .launch .wing {
+    animation: wb-flap 0.21s 0.26s 2;
+  }
+  .away .wb-bird .finch {
+    opacity: 0;
+  }
+  .landing .finch {
+    animation: wb-land 0.62s ease-out;
+  }
+  .landing .wing {
+    animation: wb-flap 0.23s 2;
+  }
+  .landing .letter {
+    animation: wb-note 1.35s ease-out forwards;
+  }
+  @keyframes wb-send {
+    0% {
+      transform: none;
+    }
+    21% {
+      transform: translateY(6px) rotate(28deg) scaleY(0.88);
+    }
+    35% {
+      transform: translateY(-6px) rotate(-9deg);
+    }
+    67% {
+      transform: translate(39px, -52px) rotate(-13deg) scale(0.91);
+      opacity: 1;
+    }
+    100% {
+      transform: translate(130px, -100px) scale(0.64);
+      opacity: 0;
+    }
+  }
+  @keyframes wb-flap {
+    0%,
+    100% {
+      transform: none;
+    }
+    45% {
+      transform: rotate(98deg) scale(1.15, 1.25);
+    }
+  }
+  @keyframes wb-land {
+    0% {
+      transform: translate(-105px, -80px) scale(0.68);
+      opacity: 0;
+    }
+    55% {
+      transform: translate(0, -10px) rotate(-7deg);
+    }
+    78% {
+      transform: scaleY(0.9);
+    }
+    100% {
+      transform: none;
+    }
+  }
+  @keyframes wb-note {
+    0%,
+    72% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
+  @keyframes wb-hop {
+    30% {
+      transform: translateY(-15px) rotate(-6deg);
+    }
+    62% {
+      transform: rotate(16deg);
+    }
+    100% {
+      transform: none;
+    }
+  }
+}
+@media (max-width: 830px) {
+  .rf-warbler {
+    padding: 16px 8px;
+    align-items: flex-start;
+  }
+  .rf-warbler aside {
+    display: none;
+  }
+  .wb-panel .wb-demo {
+    display: block;
+  }
+  .wb-panel header {
+    padding-inline: 13px;
+  }
+  .wb-panel header .wb-bird {
+    width: 79px;
+  }
+  .wb-history select {
+    font-size: 16px;
+  }
+  .wb-panel article,
+  .wb-controls,
+  .wb-scroll button {
+    padding-inline: 14px;
+  }
+  .wb-tools {
+    margin-inline: 14px;
+  }
+}
+@media (max-width: 380px) {
+  .wb-panel header h1 {
+    font-size: 26px;
+  }
+  .wb-history select {
+    font-size: 14px;
+  }
+  .wb-controls {
+    gap: 5px;
+  }
+  .wb-controls .wb-go {
+    padding-inline: 4px;
+  }
+}
+
+.wb-panel .wb-last,
+.wb-panel .wb-pins {
+  display: block;
+  margin: 0;
+  padding: 4px 20px 12px;
+  font-size: 14px;
+}
+.wb-pins button {
+  text-align: left;
+}
+.wb-panel .wb-time small {
+  font-size: 13px;
+}
+.rf-warbler.native .wb-panel header {
+  top: 0;
+}
+.rf-warbler.native .wb-controls {
+  top: 73px;
+}
+.rf-warbler.native .wb-panel {
+  padding-bottom: 6px;
+}
+.rf-warbler.native .wb-panel .wb-setup button:not(.wb-go) {
+  text-decoration: underline;
+}
+.wb-panel article,
+.wb-scroll,
+.wb-pins {
+  overflow-wrap: anywhere;
+}
+
+/* The desktop surface is the window, including its draggable header. */
+.rf-warbler.native {
+  height: 100vh;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 22px;
+  box-shadow: inset 0 0 0 1px #1e433822;
+  font-size: 15px;
+}
+.native .wb-panel {
+  border-radius: inherit;
+  height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 0;
+}
+.native .wb-panel header {
+  height: 76px;
+  padding: 0 12px;
+  gap: 7px;
+  -webkit-app-region: drag;
+  user-select: none;
+}
+.native header button {
+  -webkit-app-region: no-drag;
+}
+.native .wb-panel header h1 {
+  font-size: 26px;
+}
+.native .wb-panel header .wb-bird {
+  width: 75px;
+  flex-shrink: 1;
+}
+.native .wb-time {
+  color: var(--ink);
+  line-height: 1.15;
+}
+.native.listening .wb-time,
+.native .wb-time:has(.wb-live) {
+  color: #99312b;
+}
+.native .wb-chrome {
+  display: flex;
+  gap: 4px;
+  margin-left: 5px;
+}
+.native .wb-chrome button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  font: 21px/1 sans-serif;
+  padding: 0;
+  background: #fffdf686;
+}
+.native .wb-chrome button:hover {
+  background: #fffdf6;
+  text-decoration: none;
+}
+.native .wb-stop span {
+  background: #a32926;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+.native.compact .wb-panel {
+  padding: 0;
+  overflow: hidden;
+}
+.native.compact .wb-panel > :not(header) {
+  display: none;
+}
+.native .wb-setup {
+  padding: 21px 23px;
+  gap: 13px;
+}
+.native .wb-setup h2 {
+  font-size: 25px;
+}
+.native .wb-setup label {
+  font-weight: 700;
+  line-height: 1.35;
+}
+.native .wb-setup label small {
+  display: block;
+  font-weight: 400;
+  font-size: 14px;
+  margin-top: 4px;
+  color: #405952;
+}
+.native .wb-setup input {
+  margin: 0;
+  flex-shrink: 0;
+}
+.native .wb-setup label:first-of-type {
+  padding-top: 13px;
+}
+.native .wb-setup button:not(.wb-go) {
+  text-align: left;
+  text-underline-offset: 4px;
+  padding: 3px 0;
+}
+.native .wb-setup .wb-go {
+  font-size: 17px;
+  min-height: 46px;
+}
+.native .wb-setup .wb-go:disabled {
+  background: #e3eadf;
+  color: #4a6057;
+  opacity: 1;
+}
+.native .wb-panel .wb-controls {
+  top: 76px;
+}
+.native .wb-panel [role="status"] {
+  background: #fff1bf;
+  position: sticky;
+  bottom: 0;
+  margin: 0;
+  padding: 10px 18px;
+}
+.native .wb-scroll {
+  height: clamp(115px, 26vh, 240px);
+}
+.native .wb-controls {
+  padding-block: 9px;
+}
+.native .wb-tools button {
+  color: #96342d;
+}
+.native .wb-panel article {
+  padding: 12px 18px;
+}
+.native .wb-panel article p {
+  line-height: 1.4;
+}
+
+.native .wb-setup .wb-choice {
+  display: grid;
+  gap: 5px;
+}
+.native .wb-choice select {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #a8bdb3;
+  border-radius: 8px;
+  padding: 7px;
+  background: #fffdf6;
+}
+.native .wb-share {
+  font-size: 14px;
+  margin: 10px 0;
+}
+.native .wb-share button {
+  display: block;
+}
+.native .wb-share summary {
+  cursor: pointer;
+}
+
+.native .wb-local {
+  padding: 14px 0;
+}
+.native .wb-local strong {
+  display: block;
+  margin-bottom: 5px;
+}
+.native .wb-local + button + label {
+  border: 0;
+  padding: 0;
+}
+
+.native .wb-thread summary {
+  font-weight: 700;
+}
+.native .wb-thread label {
+  display: grid;
+  gap: 4px;
+  font-weight: 650;
+  margin: 10px 0;
+}
+.native .wb-thread :is(select, textarea) {
+  font:
+    400 14px/1.4 "DM Sans Variable",
+    sans-serif;
+  padding: 8px;
+  background: #fffdf6;
+  border: 1px solid #a8bdb3;
+  border-radius: 8px;
+  color: inherit;
+  min-width: 0;
+  width: 100%;
+  resize: vertical;
+}
+.native .wb-thread .wb-go {
+  padding: 9px 14px;
+}
+.native .wb-return {
+  background: #d5ebdf;
+  padding: 12px;
+  border-radius: 12px;
+}
+.native .wb-return strong {
+  display: block;
+}
+
+.native .wb-nav {
+  display: flex;
+  justify-content: space-between;
+}
+.native .wb-panel .wb-setup {
+  padding: 14px 21px;
+  gap: 9px;
+}
+.native .wb-files {
+  padding: 16px 22px;
+  display: grid;
+  gap: 14px;
+  overflow-wrap: anywhere;
+}
+.native .wb-files > * {
+  min-width: 0;
+}
+.native .wb-files button:not(.wb-go) {
+  text-align: left;
+}
+.native .wb-files input:not([type="checkbox"]),
+.native .wb-files select {
+  display: block;
+  width: 100%;
+  font: inherit;
+  border: 1px solid #96b4a7;
+  border-radius: 9px;
+  background: white;
+  color: inherit;
+  padding: 9px;
+  margin-top: 5px;
+}
+.native .wb-file {
+  border-bottom: 1px solid #c8e1d4;
+}
+.native .wb-files pre {
+  white-space: pre-wrap;
+  font:
+    15px/1.55 "DM Sans Variable",
+    sans-serif;
+}
+.native .wb-levels label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.native .wb-levels meter {
+  width: 58px;
+}
+.native .wb-levels small {
+  margin: 0;
+}
+
+.wb-scroll button[data-in-clip] time {
+  color: #315b46;
+  background: #dfebd9;
+  border-radius: 5px;
+  padding: 3px 2px;
+  align-self: start;
+  text-align: center;
+}
+.wb-question button[aria-pressed="true"] {
+  color: #805018;
+  background: #ffecab;
+  border-radius: 50%;
+}
+
+.wb-demo a {
+  color: inherit;
+}

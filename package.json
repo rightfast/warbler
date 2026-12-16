@@ -1,0 +1,37 @@
+{
+  "name": "@rightfast/warbler",
+  "version": "0.4.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.tsx",
+    "./style.css": "./src/style.css"
+  },
+  "scripts": {
+    "panel": "vite build --config desktop/vite.mjs",
+    "desktop": "bun run panel && node desktop/package.mjs",
+    "check": "tsc --noEmit && node --check desktop/main.cjs && node --check desktop/preload.cjs && node --check desktop/mic.js && bun run panel",
+    "test": "node --test tests/*.test.mjs",
+    "package": "node release/package.mjs package warbler",
+    "prepareNative": "bash desktop/prepare.sh"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "^5",
+    "@fontsource-variable/fraunces": "^5",
+    "@fontsource/dm-mono": "^5",
+    "react-dom": "^19.3.1",
+    "react": "^19.3.1"
+  },
+  "devDependencies": {
+    "@electron/osx-sign": "2.7.2",
+    "@electron/packager": "20.3.1",
+    "@resvg/resvg-js": "2.6.2",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.2.3",
+    "audiotee": "0.0.7",
+    "playwright": "^1.58.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  },
+  "license": "Apache-2.0"
+}

@@ -1,0 +1,49 @@
+![Warbler. A little bird told me to ask.](docs/social.png)
+
+# Warbler
+
+Someone says the signup rate doubled. You’re still thinking about who counted as a signup when the conversation moves on.
+
+Tap the bird. Warbler pulls up the last minute of your call and gives you two questions you can ask while everyone’s still there.
+
+**[Try the sample call](https://rightfast.studio/play/warbler)** · [How it works](https://rightfast.studio/work/warbler) · [Release history](https://github.com/rightfast/warbler/releases)
+
+The sample uses a scripted conversation. Your microphone stays off.
+
+## On a call
+
+Warbler floats above your meeting on macOS and Linux. Ask everyone first. Choose your microphone, computer audio or both. Computer audio includes anything else playing on the same output.
+
+| Grab | Mac | Linux |
+| --- | --- | --- |
+| Last 1, 2 or 5 minutes | Control + Option + 1, 2 or 5 | Ctrl + Alt + 1, 2 or 5 |
+| Pick lines | Control + Option + S | Ctrl + Alt + S |
+
+Pin a question for later or check it off as you go. On Omarchy, the bird also lives in your bar. Wayland shortcuts depend on your compositor.
+
+## What leaves your computer?
+
+English speech recognition runs on your device with whisper.cpp. Warbler discards audio after processing. It saves the transcript and clips locally as plain Markdown by default. Turn saving off before the call to skip that record.
+
+The two suggested questions come from simple rules. They can’t verify a claim. For research you can choose Ollama, review an excerpt for T3 Code or enable OpenAI. In OpenAI mode every grab immediately sends the selected text to OpenAI and may cost money. [Read the guide](docs/guide.md) before connecting an assistant.
+
+## Build the preview
+
+Public installers are pending. Build on Apple Silicon with macOS 14.2+ and Xcode command line tools, or x64 Linux with a C++ compiler, PulseAudio utilities and a graphical session. Install Node 24+, Bun 1.4.5, CMake, curl, shasum and Git. Linux speech rehearsals also need espeak-ng and ffmpeg.
+
+```sh
+git clone https://github.com/rightfast/warbler.git
+cd warbler
+bun install --frozen-lockfile
+bun run check
+bun run test
+bun run package
+```
+
+The first build downloads Electron, pinned speech recognition source and two English models. Find the local preview and checksum in `.local/packages/`. Mac previews are signed ad hoc for local tests. On Linux unpack the archive and run `./Warbler/Warbler`. For Omarchy read the [installation and rollback notes](docs/guide.md) first.
+
+Run `node tests/rehearsal.mjs` to time five synthetic speech examples in both modes. The script reports median processing time and checks for target phrases. Real calls with overlapping voices can be harder. Double-check names and numbers.
+
+[Contribute](CONTRIBUTING.md) · [Report a security issue](SECURITY.md) · [Release process](docs/release.md)
+
+Made in Birmingham, Alabama by [Right Fast Studio](https://rightfast.studio). Code under [Apache 2.0](LICENSE). See [NOTICE](NOTICE) for artwork and branding.

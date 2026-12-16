@@ -1,0 +1,19 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["requestId", "answer", "questions"],
+  "properties": {
+    "requestId": {
+      "type": "string"
+    },
+    "answer": {
+      "type": "string"
+    },
+    "questions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    }
+  }
+}

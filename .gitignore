@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.local/
+.env*
+*.p12
+*.p8
+*.pem
+*.key
+*.wav
+*.bin
+.DS_Store

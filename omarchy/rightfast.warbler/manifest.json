@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "id": "rightfast.warbler",
+  "name": "Warbler",
+  "author": "Right Fast Studio",
+  "version": "0.4.0",
+  "description": "Open Warbler and grab a stretch of a call.",
+  "kinds": ["bar-widget"],
+  "entryPoints": { "barWidget": "BarWidget.qml" },
+  "barWidget": {
+    "displayName": "Warbler",
+    "description": "Transcription status and clip controls",
+    "category": "Tools",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

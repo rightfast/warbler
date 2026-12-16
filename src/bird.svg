@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 250" width="340" height="250" fill="none" stroke="#183937" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+<g class="twig">
+<path d="M9 206Q108 182 205 199Q264 207 320 170L323 175Q264 215 204 208Q96 195 13 218Z" fill="#94633d"/>
+<path d="M62 200Q30 182 28 161M252 200Q272 174 273 148M90 201Q71 228 51 229"/>
+<path fill="#659987" d="M35 176Q5 177 8 139Q35 145 35 176ZM45 186Q39 160 65 151Q70 174 45 186ZM267 174Q245 157 260 132Q282 151 267 174ZM271 168Q276 136 305 142Q300 166 271 168ZM82 218Q75 241 40 236Q51 218 82 218ZM289 188Q320 181 330 210Q298 211 289 188Z"/>
+<path fill="#df6d51" d="M304 167a8 8 0 1 0 16 0a8 8 0 1 0-16 0M315 151a7 7 0 1 0 14 0a7 7 0 1 0-14 0"/>
+</g>
+<g class="finch">
+<path d="M153 167L146 194L136 200M146 194L154 199M184 170L182 196L172 201M182 196L190 202"/>
+<path class="tail" fill="#335352" d="M125 137L42 113Q31 116 81 147L51 142Q46 156 126 168Z"/>
+<path fill="#ffcf36" d="M81 143C107 129 104 98 126 62Q141 37 170 35L159 23Q169 19 184 31L184 15Q198 15 202 36C244 44 250 98 228 145C208 189 126 201 81 143Z"/>
+<path stroke="none" fill="#fff4c2" d="M125 171Q144 169 170 135Q199 106 235 108C227 170 185 195 125 171"/>
+<g class="wing"><path fill="#47716b" d="M166 107Q154 74 123 105L72 156Q87 163 109 153L98 165Q119 172 141 153Q169 134 166 107Z"/>
+<path stroke="#fff4c2" stroke-width="6" d="M117 119Q121 129 139 130M104 132Q112 141 123 140"/></g>
+<g class="letter" transform="translate(253 88) rotate(15)"><rect width="55" height="37" rx="3" fill="#fffdf6"/><path d="M1 2L27 22L54 2"/></g><g class="face"><path fill="#ed8336" d="M234 76L264 89L235 96Z"/>
+<path d="M232 87L257 89M176 67Q189 56 207 62"/>
+<g class="eye"><ellipse cx="194" cy="83" rx="10" ry="13" fill="#153432"/><circle cx="197" cy="78" r="3.5" fill="white" stroke="none"/>
+</g><ellipse cx="176" cy="104" rx="12" ry="7" fill="#ff9156" stroke="none"/>
+</g><path stroke="#be7826" stroke-width="3" d="M183 124L185 130M193 119L196 124M202 114L205 118M202 135L203 139"/>
+</g></svg>
