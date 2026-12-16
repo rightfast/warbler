@@ -30,7 +30,6 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y xvfb espeak-ng ffmpeg
-          bash tests/upgrade.sh
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             xvfb-run -a bash release/candidate.sh
           else
@@ -55,3 +54,11 @@ jobs:
           path: .local/packages/
           include-hidden-files: true
           retention-days: 5
+  omarchy-upgrade:
+    # The plugin requires GNU mv --exchange, newer than Ubuntu 24.04.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: bash tests/upgrade.sh
