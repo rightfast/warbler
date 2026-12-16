@@ -448,7 +448,7 @@ export default function Warbler({ native = false }: { native?: boolean }) {
             read further back. This sample uses scripted replies and leaves your
             mic off.
           </div>
-          <a href="/work/warbler">About Warbler →</a>
+          <a href="https://rightfast.studio/work/warbler">About Warbler →</a>
         </aside>
       )}
       <section className="wb-panel" aria-label="Meeting">
@@ -1049,7 +1049,7 @@ export default function Warbler({ native = false }: { native?: boolean }) {
         {!native && (
           <small className="wb-demo">
             Sample call · Mic off · Scripted replies ·{" "}
-            <a href="/work/warbler">About</a>
+            <a href="https://rightfast.studio/work/warbler">About</a>
           </small>
         )}
         {!native && previous && !ended && (

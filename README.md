@@ -1,4 +1,4 @@
-![Warbler. A little bird told me to ask.](docs/social.png)
+![Warbler. What would you ask while everyone’s still on the call?](docs/banner.png)
 
 # Warbler
 
@@ -21,6 +21,13 @@ Warbler floats above your meeting on macOS and Linux. Ask everyone first. Choose
 
 Pin a question for later or check it off as you go. On Omarchy, the bird also lives in your bar. Wayland shortcuts depend on your compositor.
 
+<details>
+<summary>Watch the bird bring back a question (4 seconds)</summary>
+
+![A five-minute grab highlights the transcript while the bird takes off and returns with questions.](docs/sample.gif)
+
+</details>
+
 ## What leaves your computer?
 
 English speech recognition runs on your device with whisper.cpp. Warbler discards audio after processing. It saves the transcript and clips locally as plain Markdown by default. Turn saving off before the call to skip that record.
@@ -41,6 +48,8 @@ bun run package
 ```
 
 The first build downloads Electron, pinned speech recognition source and two English models. Find the local preview and checksum in `.local/packages/`. Mac previews are signed ad hoc for local tests. On Linux unpack the archive and run `./Warbler/Warbler`. For Omarchy read the [installation and rollback notes](docs/guide.md) first.
+
+Run `bun run sample` for the browser demo. For a keyboard, mobile and reduced-motion check, install Chromium with `bunx playwright install chromium` and run `node tests/sample.mjs`.
 
 Run `node tests/rehearsal.mjs` to time five synthetic speech examples in both modes. The script reports median processing time and checks for target phrases. Real calls with overlapping voices can be harder. Double-check names and numbers.
 

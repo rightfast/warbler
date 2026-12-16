@@ -7,6 +7,7 @@ import {
   cpSync,
   mkdtempSync,
   rmSync,
+  rmdirSync,
   existsSync,
 } from "node:fs";
 import { createHash } from "node:crypto";
@@ -14,17 +15,11 @@ import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../", import.meta.url));
-const [cmd, slug, ...args] = process.argv.slice(2);
-if (slug !== "warbler") throw Error("Warbler is the only native product");
+const slug = "warbler";
 const product = root;
 const mac = process.platform === "darwin";
 const platform = mac ? "mac" : "linux";
-const target =
-  args.find((a) => a.startsWith("--platform="))?.split("=")[1] ??
-  (args.includes("--platform")
-    ? args[args.indexOf("--platform") + 1]
-    : platform);
-if (target !== platform || !["linux", "darwin"].includes(process.platform))
+if (!["linux", "darwin"].includes(process.platform))
   throw Error(
     "Build on the target system. Use the native CI job or a matching checkout.",
   );
@@ -42,10 +37,8 @@ const beta = process.env.WARBLER_RELEASE === "1";
 const out = join(root, beta ? ".local/warbler-beta" : ".local/packages");
 if (
   beta &&
-  (cmd !== "package" ||
-    process.arch !== (mac ? "arm64" : "x64") ||
-    process.env.GITHUB_REF !== "refs/tags/v" + version ||
-    process.env.STUDIO_SOURCE_COMMIT)
+  (process.arch !== (mac ? "arm64" : "x64") ||
+    process.env.GITHUB_REF !== "refs/tags/v" + version)
 )
   throw Error(
     "Release requires a matching version tag and native architecture",
@@ -60,12 +53,10 @@ if (beta) {
   )
     throw Error("Build from a clean version tag");
 }
-const source =
-  process.env.STUDIO_SOURCE_COMMIT ||
-  execFileSync("git", ["rev-parse", "HEAD"], {
-    cwd: root,
-    encoding: "utf8",
-  }).trim();
+const source = execFileSync("git", ["rev-parse", "HEAD"], {
+  cwd: root,
+  encoding: "utf8",
+}).trim();
 if (!/^[a-f0-9]{40}$/.test(source)) throw Error("Invalid source revision");
 if (
   beta ||
@@ -92,7 +83,7 @@ if (beta) {
     run("node", "tests/mac.mjs");
   }
 }
-if (cmd === "package") {
+{
   mkdirSync(out, { recursive: true });
   const stage = mkdtempSync(join(tmpdir(), "rightfast-"));
   try {
@@ -129,6 +120,33 @@ if (cmd === "package") {
       );
       if (beta) run("node", "release/sign.mjs", "dmg", file);
       run("hdiutil", "verify", file);
+      const mount = mkdtempSync(join(tmpdir(), "warbler-volume-"));
+      try {
+        run(
+          "hdiutil",
+          "attach",
+          "-readonly",
+          "-nobrowse",
+          "-mountpoint",
+          mount,
+          file,
+        );
+        try {
+          run(
+            "codesign",
+            "--verify",
+            "--strict",
+            "--deep",
+            join(mount, "Warbler.app"),
+          );
+          if (!existsSync(join(mount, "Applications")))
+            throw Error("Missing Applications shortcut");
+        } finally {
+          run("hdiutil", "detach", mount);
+        }
+      } finally {
+        rmdirSync(mount);
+      }
     } else {
       cpSync(build, join(stage, "Warbler"), {
         recursive: true,
@@ -138,6 +156,11 @@ if (cmd === "package") {
         recursive: true,
       });
       run("tar", "-czf", file, "-C", stage, "Warbler", "omarchy");
+      const unpack = join(stage, "unpacked");
+      mkdirSync(unpack);
+      run("tar", "-xzf", file, "-C", unpack);
+      run("diff", "-qr", join(stage, "Warbler"), join(unpack, "Warbler"));
+      run("diff", "-qr", join(stage, "omarchy"), join(unpack, "omarchy"));
     }
     const hash = createHash("sha256");
     for await (const chunk of createReadStream(file)) hash.update(chunk);
