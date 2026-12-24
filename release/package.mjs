@@ -9,6 +9,7 @@ import {
   rmSync,
   rmdirSync,
   existsSync,
+  constants,
 } from "node:fs";
 import { createHash } from "node:crypto";
 import { join, resolve } from "node:path";
@@ -85,7 +86,8 @@ if (beta) {
 }
 {
   mkdirSync(out, { recursive: true });
-  const stage = mkdtempSync(join(tmpdir(), "rightfast-"));
+  // Two unpacked copies of the app are over 1 GB. /tmp is often RAM on Linux.
+  const stage = mkdtempSync(join(root, ".local", "stage-"));
   try {
     const name = beta
       ? "warbler-" +
@@ -164,6 +166,7 @@ if (beta) {
       cpSync(build, join(stage, "Warbler"), {
         recursive: true,
         verbatimSymlinks: true,
+        mode: constants.COPYFILE_FICLONE,
       });
       cpSync(join(product, "omarchy"), join(stage, "omarchy"), {
         recursive: true,
