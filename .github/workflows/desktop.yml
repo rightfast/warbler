@@ -26,6 +26,17 @@ jobs:
         with:
           bun-version: 1.4.5
       - run: bun install --frozen-lockfile
+      # Whisper is pinned, so its objects only change with the recipe or the
+      # runner image (compiler and SDK). prepare.sh still checks every download
+      # and rebuilds anything out of date. Tags always build from scratch.
+      - id: image
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        run: echo "version=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+        with:
+          path: .local/warbler/build
+          key: speech-${{ runner.os }}-${{ runner.arch }}-${{ steps.image.outputs.version }}-${{ hashFiles('desktop/prepare.sh') }}
       - if: runner.os == 'Linux'
         run: |
           sudo apt-get update
